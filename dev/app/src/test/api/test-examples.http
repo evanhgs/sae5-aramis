@@ -1,0 +1,86 @@
+### Exemples de tests manuels pour les endpoints API Users
+### Utilisez ces exemples avec l'extension REST Client de VS Code ou un outil similaire
+
+@baseUrl = http://localhost:3000
+
+### 1. Créer un rôle (nécessaire avant de créer un utilisateur)
+POST {{baseUrl}}/api/roles
+Content-Type: application/json
+
+{
+  "designation": "Superviseur"
+}
+
+### 2. Créer un utilisateur complet
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "codeRole": 1,
+  "nom": "Dupont",
+  "prenom": "Jean",
+  "codePreparateur": "123",
+  "actif": true
+}
+
+### 3. Créer un utilisateur sans code_preparateur
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "codeRole": 1,
+  "nom": "Martin",
+  "prenom": "Marie",
+  "actif": true
+}
+
+### 4. Récupérer tous les utilisateurs
+GET {{baseUrl}}/api/users
+
+### 5. Récupérer un utilisateur spécifique par query param
+GET {{baseUrl}}/api/users?code_utilisateur=1
+
+### 6. Récupérer un utilisateur par ID
+GET {{baseUrl}}/api/users/1
+
+### 7. Mettre à jour un utilisateur
+PUT {{baseUrl}}/api/users/1
+Content-Type: application/json
+
+{
+  "nom": "UpdatedName",
+  "prenom": "UpdatedPrenom",
+  "actif": false
+}
+
+### 8. Mettre à jour partiellement un utilisateur
+PUT {{baseUrl}}/api/users/1
+Content-Type: application/json
+
+{
+  "nom": "PartiallyUpdated"
+}
+
+### 9. Supprimer un utilisateur
+DELETE {{baseUrl}}/api/users/1
+
+### 10. Test d'erreur - Utilisateur sans nom
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "codeRole": 1
+}
+
+### 11. Test d'erreur - Code préparateur invalide
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "codeRole": 1,
+  "nom": "Test",
+  "codePreparateur": "12"
+}
+
+### 12. Test d'erreur - Utilisateur inexistant
+GET {{baseUrl}}/api/users/99999

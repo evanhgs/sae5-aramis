@@ -56,7 +56,9 @@ export const utilisateur = pgTable("utilisateur", {
         .notNull()
         .references(() => role.codeRole),
     nom: varchar("nom", { length: 100 }).notNull(),
-    prenom: varchar("prenom", { length: 100 }),
+    prenom: varchar("prenom", { length: 100 }).notNull(),
+    login: varchar("login", { length: 8 }).notNull().unique(),
+    password: varchar("password", { length: 60 }).notNull(),
     codePreparateur: char("code_preparateur", { length: 3 }), // chk en DB
     actif: boolean("actif").default(true).notNull(),
     dateCreation: timestamp("date_creation").defaultNow().notNull(),

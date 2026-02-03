@@ -1,4 +1,4 @@
 export interface Role {
-    code_role: number;
+    codeRole: number;
     designation: string;
 }

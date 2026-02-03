@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { utilisateur, role } from "@/db/schema";
+import {utilisateur, role} from "@/db/schema";
 import { eq } from "drizzle-orm";
+import {CreateUserRequest} from "@/types/user";
+import bcrypt from "bcrypt";
 
 // GET - Récupérer tous les utilisateurs
 export async function GET(request: NextRequest) {
@@ -58,58 +60,66 @@ export async function GET(request: NextRequest) {
 // POST - Créer un nouvel utilisateur
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { codeRole, nom, prenom, codePreparateur, actif } = body;
+    const body: CreateUserRequest = await request.json();
+    const { codeRole, nom, prenom, codePreparateur } = body;
 
     // Validation des données
     if (!codeRole || !nom) {
       return NextResponse.json(
-        { error: "codeRole et nom sont requis" },
+        { error: "codeRole et nom/prénom sont requis" },
         { status: 400 }
       );
     }
 
-    // Validation et nettoyage du code_preparateur si fourni
-    let cleanedCodePreparateur: string | null = null;
-    if (codePreparateur !== undefined && codePreparateur !== null && codePreparateur !== "") {
-      const codeStr = String(codePreparateur).trim();
-      if (codeStr !== "") {
-        if (!/^[0-9]{3}$/.test(codeStr)) {
-          return NextResponse.json(
-            { error: "codePreparateur doit être un code à 3 chiffres" },
+    // check codePrepa
+    if (codePreparateur !== undefined && codePreparateur !== null) {
+      if (codePreparateur.length !== 3) {
+        return NextResponse.json(
+            { error: "codePreparateur doit être un code à 3 caractères" },
             { status: 400 }
-          );
-        }
-        cleanedCodePreparateur = codeStr;
+        );
+      }
+
+      if (!/^\d{3}$/.test(codePreparateur)) {
+        return NextResponse.json(
+            { error: "codePreparateur doit contenir uniquement 3 chiffres (ex: '001', '123')" },
+            { status: 400 }
+        );
       }
     }
 
-    const newUser = await db
-      .insert(utilisateur)
-      .values({
-        codeRole,
-        nom,
-        prenom: prenom || null,
-        codePreparateur: cleanedCodePreparateur,
-        actif: actif !== undefined ? actif : true,
-      })
-      .returning();
+    const userLogin: string = createLogin(nom, prenom);
 
-    return NextResponse.json(newUser[0], { status: 201 });
+    const userPassword: string = createRandomPassword(userLogin);
+
+    const [newUser] = await db
+        .insert(utilisateur)
+        .values({
+          codeRole: codeRole,
+          nom: nom,
+          prenom: prenom,
+          login: userLogin,
+          password: userPassword,
+          codePreparateur: codePreparateur ?? null,
+          actif: true,
+        })
+        .returning();
+
+    return NextResponse.json(newUser, { status: 201 });
   } catch (error: any) {
     console.error("Erreur lors de la création de l'utilisateur:", error);
-    
-    // Gestion des erreurs de contrainte unique
-    if (error.code === "23505") {
-      return NextResponse.json(
-        { error: "Un utilisateur avec ce code_preparateur existe déjà" },
-        { status: 409 }
-      );
-    }
 
     return NextResponse.json(
       { error: "Erreur serveur" },
       { status: 500 }
     );
   }
+}
+
+export function createLogin(nom: string, prenom: string) {
+  return nom.toLowerCase().slice(0, 7) + prenom.toLowerCase().slice(0, 1);
+}
+
+export function createRandomPassword(login: string) {
+  return bcrypt.hashSync(login, 10);
 }

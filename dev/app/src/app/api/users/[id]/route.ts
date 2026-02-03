@@ -120,14 +120,6 @@ export async function PUT(
     return NextResponse.json(updatedUser[0]);
   } catch (error: any) {
     console.error("Erreur lors de la mise à jour de l'utilisateur:", error);
-    
-    // Gestion des erreurs de contrainte unique
-    if (error.code === "23505") {
-      return NextResponse.json(
-        { error: "Un utilisateur avec ce code_preparateur existe déjà" },
-        { status: 409 }
-      );
-    }
 
     return NextResponse.json(
       { error: "Erreur serveur" },
@@ -176,14 +168,6 @@ export async function DELETE(
     );
   } catch (error: any) {
     console.error("Erreur lors de la suppression de l'utilisateur:", error);
-    
-    // Gestion des erreurs de contrainte de clé étrangère
-    if (error.code === "23503") {
-      return NextResponse.json(
-        { error: "Impossible de supprimer l'utilisateur car il est référencé ailleurs" },
-        { status: 409 }
-      );
-    }
 
     return NextResponse.json(
       { error: "Erreur serveur" },

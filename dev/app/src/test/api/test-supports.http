@@ -1,0 +1,288 @@
+### Variables
+@baseUrl = http://localhost:3000
+@apiPath = /api/supports
+@testSupportId = 1
+@testCommandeId = 1
+@testTypeContenantId = 1
+@testPreparateurId = 1
+
+###############################################################################
+### TESTS GET - Collection (tous les supports)
+###############################################################################
+
+### GET - Récupérer tous les supports
+GET {{baseUrl}}{{apiPath}}
+
+### GET - Récupérer tous les supports avec authentification (si nécessaire)
+GET {{baseUrl}}{{apiPath}}
+# Authorization: Bearer your-token-here
+
+###############################################################################
+### TESTS GET - Support unique (via query parameter)
+###############################################################################
+
+### GET - Récupérer un support spécifique via query param
+GET {{baseUrl}}{{apiPath}}?code_support={{testSupportId}}
+
+### GET - Test avec code_support invalide (chaîne)
+GET {{baseUrl}}{{apiPath}}?code_support=abc
+
+### GET - Test avec code_support inexistant
+GET {{baseUrl}}{{apiPath}}?code_support=999999
+
+###############################################################################
+### TESTS POST - Création de support
+###############################################################################
+
+### POST - Créer un nouveau support (données minimales)
+POST {{baseUrl}}{{apiPath}}
+Content-Type: application/json
+
+{
+  "codeCommande": {{testCommandeId}},
+  "codeTypeContenant": {{testTypeContenantId}}
+}
+
+### POST - Créer un nouveau support (données complètes)
+POST {{baseUrl}}{{apiPath}}
+Content-Type: application/json
+
+{
+  "numeroSupport": "SUP-2026-001",
+  "codeCommande": {{testCommandeId}},
+  "codeTypeContenant": {{testTypeContenantId}},
+  "codePreparateur": {{testPreparateurId}},
+  "statut": "EN_ATTENTE",
+  "ordreCircuit": 1,
+  "dateDebutPreparation": "2026-02-03T10:00:00Z",
+  "dateFinPreparation": null
+}
+
+### POST - Créer un support avec statut EN_COURS
+POST {{baseUrl}}{{apiPath}}
+Content-Type: application/json
+
+{
+  "numeroSupport": "SUP-2026-002",
+  "codeCommande": {{testCommandeId}},
+  "codeTypeContenant": {{testTypeContenantId}},
+  "codePreparateur": {{testPreparateurId}},
+  "statut": "EN_COURS",
+  "dateDebutPreparation": "2026-02-03T10:00:00Z"
+}
+
+### POST - Test erreur : champs requis manquants
+POST {{baseUrl}}{{apiPath}}
+Content-Type: application/json
+
+{
+  "numeroSupport": "SUP-TEST"
+}
+
+### POST - Test erreur : statut invalide
+POST {{baseUrl}}{{apiPath}}
+Content-Type: application/json
+
+{
+  "codeCommande": {{testCommandeId}},
+  "codeTypeContenant": {{testTypeContenantId}},
+  "statut": "STATUT_INVALIDE"
+}
+
+### POST - Test erreur : référence FK invalide (commande inexistante)
+POST {{baseUrl}}{{apiPath}}
+Content-Type: application/json
+
+{
+  "codeCommande": 999999,
+  "codeTypeContenant": {{testTypeContenantId}}
+}
+
+### POST - Test erreur : doublon numero_support (à exécuter deux fois)
+POST {{baseUrl}}{{apiPath}}
+Content-Type: application/json
+
+{
+  "numeroSupport": "SUP-DOUBLON",
+  "codeCommande": {{testCommandeId}},
+  "codeTypeContenant": {{testTypeContenantId}}
+}
+
+###############################################################################
+### TESTS GET - Support par ID (route [id])
+###############################################################################
+
+### GET - Récupérer un support par ID
+GET {{baseUrl}}{{apiPath}}/{{testSupportId}}
+
+### GET - Test avec ID invalide (chaîne)
+GET {{baseUrl}}{{apiPath}}/abc
+
+### GET - Test avec ID inexistant
+GET {{baseUrl}}{{apiPath}}/999999
+
+###############################################################################
+### TESTS PUT - Mise à jour de support
+###############################################################################
+
+### PUT - Mettre à jour un support (modification partielle)
+PUT {{baseUrl}}{{apiPath}}/{{testSupportId}}
+Content-Type: application/json
+
+{
+  "statut": "EN_COURS",
+  "dateDebutPreparation": "2026-02-03T14:30:00Z"
+}
+
+### PUT - Mettre à jour un support (toutes les données)
+PUT {{baseUrl}}{{apiPath}}/{{testSupportId}}
+Content-Type: application/json
+
+{
+  "numeroSupport": "SUP-2026-UPDATED",
+  "codeCommande": {{testCommandeId}},
+  "codeTypeContenant": {{testTypeContenantId}},
+  "codePreparateur": {{testPreparateurId}},
+  "statut": "TERMINE",
+  "ordreCircuit": 2,
+  "dateDebutPreparation": "2026-02-03T10:00:00Z",
+  "dateFinPreparation": "2026-02-03T16:00:00Z"
+}
+
+### PUT - Mettre à jour le statut en EXPEDIE
+PUT {{baseUrl}}{{apiPath}}/{{testSupportId}}
+Content-Type: application/json
+
+{
+  "statut": "EXPEDIE",
+  "dateFinPreparation": "2026-02-03T18:00:00Z"
+}
+
+### PUT - Test erreur : ID invalide
+PUT {{baseUrl}}{{apiPath}}/abc
+Content-Type: application/json
+
+{
+  "statut": "EN_COURS"
+}
+
+### PUT - Test erreur : support inexistant
+PUT {{baseUrl}}{{apiPath}}/999999
+Content-Type: application/json
+
+{
+  "statut": "EN_COURS"
+}
+
+### PUT - Test erreur : statut invalide
+PUT {{baseUrl}}{{apiPath}}/{{testSupportId}}
+Content-Type: application/json
+
+{
+  "statut": "STATUT_INVALIDE"
+}
+
+### PUT - Test erreur : référence FK invalide
+PUT {{baseUrl}}{{apiPath}}/{{testSupportId}}
+Content-Type: application/json
+
+{
+  "codeCommande": 999999
+}
+
+### PUT - Réinitialiser les dates (valeurs null)
+PUT {{baseUrl}}{{apiPath}}/{{testSupportId}}
+Content-Type: application/json
+
+{
+  "dateDebutPreparation": null,
+  "dateFinPreparation": null,
+  "codePreparateur": null
+}
+
+###############################################################################
+### TESTS DELETE - Suppression de support
+###############################################################################
+
+### DELETE - Supprimer un support
+DELETE {{baseUrl}}{{apiPath}}/{{testSupportId}}
+
+### DELETE - Test erreur : ID invalide
+DELETE {{baseUrl}}{{apiPath}}/abc
+
+### DELETE - Test erreur : support inexistant
+DELETE {{baseUrl}}{{apiPath}}/999999
+
+### DELETE - Test erreur : support référencé ailleurs (à tester avec un support lié)
+DELETE {{baseUrl}}{{apiPath}}/1
+
+###############################################################################
+### TESTS DE WORKFLOW COMPLET
+###############################################################################
+
+### Workflow 1 : Créer -> Récupérer -> Modifier -> Supprimer
+
+# 1. Créer un support
+POST {{baseUrl}}{{apiPath}}
+Content-Type: application/json
+
+{
+  "numeroSupport": "SUP-WORKFLOW-001",
+  "codeCommande": {{testCommandeId}},
+  "codeTypeContenant": {{testTypeContenantId}},
+  "statut": "EN_ATTENTE"
+}
+
+# 2. Récupérer le support créé (remplacer {id} par l'ID retourné)
+# GET {{baseUrl}}{{apiPath}}/{id}
+
+# 3. Mettre à jour le support
+# PUT {{baseUrl}}{{apiPath}}/{id}
+# Content-Type: application/json
+#
+# {
+#   "statut": "TERMINE",
+#   "dateFinPreparation": "2026-02-03T18:00:00Z"
+# }
+
+# 4. Supprimer le support
+# DELETE {{baseUrl}}{{apiPath}}/{id}
+
+###############################################################################
+### TESTS DE PERFORMANCE / CHARGE
+###############################################################################
+
+### GET - Récupérer tous les supports (mesure du temps de réponse)
+GET {{baseUrl}}{{apiPath}}
+
+### POST - Créer plusieurs supports rapidement
+POST {{baseUrl}}{{apiPath}}
+Content-Type: application/json
+
+{
+  "numeroSupport": "SUP-PERF-001",
+  "codeCommande": {{testCommandeId}},
+  "codeTypeContenant": {{testTypeContenantId}}
+}
+
+###
+
+POST {{baseUrl}}{{apiPath}}
+Content-Type: application/json
+
+{
+  "numeroSupport": "SUP-PERF-002",
+  "codeCommande": {{testCommandeId}},
+  "codeTypeContenant": {{testTypeContenantId}}
+}
+
+###
+
+POST {{baseUrl}}{{apiPath}}
+Content-Type: application/json
+
+{
+  "numeroSupport": "SUP-PERF-003",
+  "codeCommande": {{testCommandeId}},
+  "codeTypeContenant": {{testTypeContenantId}}
+}

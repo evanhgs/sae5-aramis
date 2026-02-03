@@ -12,8 +12,8 @@ services:
       - "${POSTGRES_PORT:-5432}:5432" 
     volumes:
       # - ./postgres-data:/var/lib/postgresql/data
-      - ./aramis-data:/var/lib/postgresql/data
-      - ./init-db:/docker-entrypoint-initdb.d
+      - aramis-data:/var/lib/postgresql/data
+      # - ./init-db:/docker-entrypoint-initdb.d
     networks:
       - aramis-network
     healthcheck:
@@ -26,4 +26,5 @@ networks:
   aramis-network:
     driver: bridge
     name: aramis-network
-
+volumes:
+  aramis-data:

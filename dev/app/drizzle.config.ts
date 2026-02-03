@@ -13,5 +13,6 @@ export default defineConfig({
     user: process.env.POSTGRES_USER || "aramis_user",
     password: process.env.POSTGRES_PASSWORD || "aramis_password_2026",
     database: process.env.POSTGRES_DB || "aramis_db",
+    ssl: false,
   },
 });

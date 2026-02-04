@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { utilisateur, role } from "@/db/schema";
+import { utilisateur } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
 // GET - Récupérer un utilisateur par ID
@@ -22,7 +22,6 @@ export async function GET(
     const result = await db
       .select()
       .from(utilisateur)
-      .leftJoin(role, eq(utilisateur.codeRole, role.codeRole))
       .where(eq(utilisateur.codeUtilisateur, codeUtilisateur))
       .limit(1);
 
@@ -33,13 +32,7 @@ export async function GET(
       );
     }
 
-    const userData = result[0];
-    const user = {
-      ...userData.utilisateur,
-      role: userData.role,
-    };
-
-    return NextResponse.json(user);
+    return NextResponse.json(result);
   } catch (error) {
     console.error("Erreur lors de la récupération de l'utilisateur:", error);
     return NextResponse.json(

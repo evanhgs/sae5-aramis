@@ -1,6 +1,6 @@
 'use client';
-import {useRouter} from 'next/navigation';
-import {LoginForm} from "@/features/auth/login-form";
+import { useRouter } from 'next/navigation';
+import { LoginForm } from "@/features/auth/login-form";
 
 const LoginPage = () => {
     const router = useRouter();

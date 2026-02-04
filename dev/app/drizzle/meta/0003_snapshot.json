@@ -1,0 +1,1213 @@
+{
+  "id": "1fc2c3d9-a4d0-4725-a804-acc29587a895",
+  "prevId": "e574ffd3-65f4-4340-a8a5-efa418a65f8c",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.client": {
+      "name": "client",
+      "schema": "",
+      "columns": {
+        "code_client": {
+          "name": "code_client",
+          "type": "char(5)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nom_client": {
+          "name": "nom_client",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "adresse": {
+          "name": "adresse",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actif": {
+          "name": "actif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.commande": {
+      "name": "commande",
+      "schema": "",
+      "columns": {
+        "code_commande": {
+          "name": "code_commande",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "numero_commande": {
+          "name": "numero_commande",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "code_client": {
+          "name": "code_client",
+          "type": "char(5)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_quai": {
+          "name": "code_quai",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "code_statut": {
+          "name": "code_statut",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_creation": {
+          "name": "date_creation",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "date_preparation": {
+          "name": "date_preparation",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "date_expedition": {
+          "name": "date_expedition",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "commentaire": {
+          "name": "commentaire",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "idx_commande_client": {
+          "name": "idx_commande_client",
+          "columns": [
+            {
+              "expression": "code_client",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_commande_statut": {
+          "name": "idx_commande_statut",
+          "columns": [
+            {
+              "expression": "code_statut",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_commande_date": {
+          "name": "idx_commande_date",
+          "columns": [
+            {
+              "expression": "date_creation",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "commande_code_client_client_code_client_fk": {
+          "name": "commande_code_client_client_code_client_fk",
+          "tableFrom": "commande",
+          "tableTo": "client",
+          "columnsFrom": [
+            "code_client"
+          ],
+          "columnsTo": [
+            "code_client"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "commande_code_quai_quai_code_quai_fk": {
+          "name": "commande_code_quai_quai_code_quai_fk",
+          "tableFrom": "commande",
+          "tableTo": "quai",
+          "columnsFrom": [
+            "code_quai"
+          ],
+          "columnsTo": [
+            "code_quai"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "commande_code_statut_statut_commande_code_statut_fk": {
+          "name": "commande_code_statut_statut_commande_code_statut_fk",
+          "tableFrom": "commande",
+          "tableTo": "statut_commande",
+          "columnsFrom": [
+            "code_statut"
+          ],
+          "columnsTo": [
+            "code_statut"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "commande_numero_commande_unique": {
+          "name": "commande_numero_commande_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "numero_commande"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.emplacement": {
+      "name": "emplacement",
+      "schema": "",
+      "columns": {
+        "code_emplacement": {
+          "name": "code_emplacement",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "zone": {
+          "name": "zone",
+          "type": "char(1)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "allee": {
+          "name": "allee",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero_emplacement": {
+          "name": "numero_emplacement",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "niveau": {
+          "name": "niveau",
+          "type": "varchar(2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actif": {
+          "name": "actif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {
+        "idx_emplacement_zone_allee": {
+          "name": "idx_emplacement_zone_allee",
+          "columns": [
+            {
+              "expression": "zone",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "allee",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_emplacement_complet": {
+          "name": "idx_emplacement_complet",
+          "columns": [
+            {
+              "expression": "zone",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "allee",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "numero_emplacement",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "niveau",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "uk_emplacement": {
+          "name": "uk_emplacement",
+          "nullsNotDistinct": false,
+          "columns": [
+            "zone",
+            "allee",
+            "numero_emplacement",
+            "niveau"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.historique_preparation": {
+      "name": "historique_preparation",
+      "schema": "",
+      "columns": {
+        "code_historique": {
+          "name": "code_historique",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "code_preparateur": {
+          "name": "code_preparateur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_support": {
+          "name": "code_support",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_produit": {
+          "name": "code_produit",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantite": {
+          "name": "quantite",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_action": {
+          "name": "date_action",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "type_action": {
+          "name": "type_action",
+          "type": "historique_action",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "idx_historique_preparateur": {
+          "name": "idx_historique_preparateur",
+          "columns": [
+            {
+              "expression": "code_preparateur",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_historique_date": {
+          "name": "idx_historique_date",
+          "columns": [
+            {
+              "expression": "date_action",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "historique_preparation_code_preparateur_utilisateur_code_utilisateur_fk": {
+          "name": "historique_preparation_code_preparateur_utilisateur_code_utilisateur_fk",
+          "tableFrom": "historique_preparation",
+          "tableTo": "utilisateur",
+          "columnsFrom": [
+            "code_preparateur"
+          ],
+          "columnsTo": [
+            "code_utilisateur"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "historique_preparation_code_support_support_code_support_fk": {
+          "name": "historique_preparation_code_support_support_code_support_fk",
+          "tableFrom": "historique_preparation",
+          "tableTo": "support",
+          "columnsFrom": [
+            "code_support"
+          ],
+          "columnsTo": [
+            "code_support"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "historique_preparation_code_produit_produit_code_produit_fk": {
+          "name": "historique_preparation_code_produit_produit_code_produit_fk",
+          "tableFrom": "historique_preparation",
+          "tableTo": "produit",
+          "columnsFrom": [
+            "code_produit"
+          ],
+          "columnsTo": [
+            "code_produit"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ligne_support": {
+      "name": "ligne_support",
+      "schema": "",
+      "columns": {
+        "code_ligne_support": {
+          "name": "code_ligne_support",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "code_support": {
+          "name": "code_support",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_produit": {
+          "name": "code_produit",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantite_prevue": {
+          "name": "quantite_prevue",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantite_preparee": {
+          "name": "quantite_preparee",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "ordre_prelevement": {
+          "name": "ordre_prelevement",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "position_x": {
+          "name": "position_x",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "position_y": {
+          "name": "position_y",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "position_z": {
+          "name": "position_z",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "statut": {
+          "name": "statut",
+          "type": "ligne_support_statut",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'A_PRELEVER'"
+        },
+        "date_prelevement": {
+          "name": "date_prelevement",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "idx_ligne_support_support": {
+          "name": "idx_ligne_support_support",
+          "columns": [
+            {
+              "expression": "code_support",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_ligne_support_produit": {
+          "name": "idx_ligne_support_produit",
+          "columns": [
+            {
+              "expression": "code_produit",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_ligne_support_statut": {
+          "name": "idx_ligne_support_statut",
+          "columns": [
+            {
+              "expression": "statut",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ligne_support_code_support_support_code_support_fk": {
+          "name": "ligne_support_code_support_support_code_support_fk",
+          "tableFrom": "ligne_support",
+          "tableTo": "support",
+          "columnsFrom": [
+            "code_support"
+          ],
+          "columnsTo": [
+            "code_support"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "ligne_support_code_produit_produit_code_produit_fk": {
+          "name": "ligne_support_code_produit_produit_code_produit_fk",
+          "tableFrom": "ligne_support",
+          "tableTo": "produit",
+          "columnsFrom": [
+            "code_produit"
+          ],
+          "columnsTo": [
+            "code_produit"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "uk_ligne_support": {
+          "name": "uk_ligne_support",
+          "nullsNotDistinct": false,
+          "columns": [
+            "code_support",
+            "code_produit"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.produit": {
+      "name": "produit",
+      "schema": "",
+      "columns": {
+        "code_produit": {
+          "name": "code_produit",
+          "type": "varchar(20)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "designation": {
+          "name": "designation",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hauteur_cm": {
+          "name": "hauteur_cm",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "longueur_cm": {
+          "name": "longueur_cm",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "largeur_cm": {
+          "name": "largeur_cm",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_emplacement": {
+          "name": "code_emplacement",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stock_disponible": {
+          "name": "stock_disponible",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "actif": {
+          "name": "actif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "date_creation": {
+          "name": "date_creation",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "date_modification": {
+          "name": "date_modification",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "idx_produit_emplacement": {
+          "name": "idx_produit_emplacement",
+          "columns": [
+            {
+              "expression": "code_emplacement",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_produit_actif": {
+          "name": "idx_produit_actif",
+          "columns": [
+            {
+              "expression": "actif",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "produit_code_emplacement_emplacement_code_emplacement_fk": {
+          "name": "produit_code_emplacement_emplacement_code_emplacement_fk",
+          "tableFrom": "produit",
+          "tableTo": "emplacement",
+          "columnsFrom": [
+            "code_emplacement"
+          ],
+          "columnsTo": [
+            "code_emplacement"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.quai": {
+      "name": "quai",
+      "schema": "",
+      "columns": {
+        "code_quai": {
+          "name": "code_quai",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "numero_quai": {
+          "name": "numero_quai",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "designation": {
+          "name": "designation",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actif": {
+          "name": "actif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "quai_numero_quai_unique": {
+          "name": "quai_numero_quai_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "numero_quai"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.role": {
+      "name": "role",
+      "schema": "",
+      "columns": {
+        "code_role": {
+          "name": "code_role",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "designation": {
+          "name": "designation",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "role_designation_unique": {
+          "name": "role_designation_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "designation"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.statut_commande": {
+      "name": "statut_commande",
+      "schema": "",
+      "columns": {
+        "code_statut": {
+          "name": "code_statut",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "designation": {
+          "name": "designation",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ordre_affichage": {
+          "name": "ordre_affichage",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "statut_commande_designation_unique": {
+          "name": "statut_commande_designation_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "designation"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.support": {
+      "name": "support",
+      "schema": "",
+      "columns": {
+        "code_support": {
+          "name": "code_support",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "numero_support": {
+          "name": "numero_support",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "code_commande": {
+          "name": "code_commande",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_type_contenant": {
+          "name": "code_type_contenant",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_preparateur": {
+          "name": "code_preparateur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "statut": {
+          "name": "statut",
+          "type": "support_statut",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'EN_ATTENTE'"
+        },
+        "ordre_circuit": {
+          "name": "ordre_circuit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "date_creation": {
+          "name": "date_creation",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "date_debut_preparation": {
+          "name": "date_debut_preparation",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "date_fin_preparation": {
+          "name": "date_fin_preparation",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "idx_support_commande": {
+          "name": "idx_support_commande",
+          "columns": [
+            {
+              "expression": "code_commande",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_support_preparateur": {
+          "name": "idx_support_preparateur",
+          "columns": [
+            {
+              "expression": "code_preparateur",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_support_statut": {
+          "name": "idx_support_statut",
+          "columns": [
+            {
+              "expression": "statut",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "support_code_commande_commande_code_commande_fk": {
+          "name": "support_code_commande_commande_code_commande_fk",
+          "tableFrom": "support",
+          "tableTo": "commande",
+          "columnsFrom": [
+            "code_commande"
+          ],
+          "columnsTo": [
+            "code_commande"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "support_code_type_contenant_type_contenant_code_type_contenant_fk": {
+          "name": "support_code_type_contenant_type_contenant_code_type_contenant_fk",
+          "tableFrom": "support",
+          "tableTo": "type_contenant",
+          "columnsFrom": [
+            "code_type_contenant"
+          ],
+          "columnsTo": [
+            "code_type_contenant"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "support_code_preparateur_utilisateur_code_utilisateur_fk": {
+          "name": "support_code_preparateur_utilisateur_code_utilisateur_fk",
+          "tableFrom": "support",
+          "tableTo": "utilisateur",
+          "columnsFrom": [
+            "code_preparateur"
+          ],
+          "columnsTo": [
+            "code_utilisateur"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "support_numero_support_unique": {
+          "name": "support_numero_support_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "numero_support"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.type_contenant": {
+      "name": "type_contenant",
+      "schema": "",
+      "columns": {
+        "code_type_contenant": {
+          "name": "code_type_contenant",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "designation": {
+          "name": "designation",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "largeur_cm": {
+          "name": "largeur_cm",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "longueur_cm": {
+          "name": "longueur_cm",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "capacite_max_kg": {
+          "name": "capacite_max_kg",
+          "type": "numeric(8, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actif": {
+          "name": "actif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "type_contenant_code_unique": {
+          "name": "type_contenant_code_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.utilisateur": {
+      "name": "utilisateur",
+      "schema": "",
+      "columns": {
+        "code_utilisateur": {
+          "name": "code_utilisateur",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "role_utilisateur": {
+          "name": "role_utilisateur",
+          "type": "roleUtilisateur",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nom": {
+          "name": "nom",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prenom": {
+          "name": "prenom",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "login": {
+          "name": "login",
+          "type": "varchar(8)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password": {
+          "name": "password",
+          "type": "varchar(60)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actif": {
+          "name": "actif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "date_creation": {
+          "name": "date_creation",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "utilisateur_login_unique": {
+          "name": "utilisateur_login_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "login"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.historique_action": {
+      "name": "historique_action",
+      "schema": "public",
+      "values": [
+        "PRELEVEMENT",
+        "VALIDATION",
+        "CORRECTION",
+        "MANQUANT"
+      ]
+    },
+    "public.ligne_support_statut": {
+      "name": "ligne_support_statut",
+      "schema": "public",
+      "values": [
+        "A_PRELEVER",
+        "EN_COURS",
+        "TERMINE",
+        "MANQUANT"
+      ]
+    },
+    "public.roleUtilisateur": {
+      "name": "roleUtilisateur",
+      "schema": "public",
+      "values": [
+        "PREPARATEUR",
+        "SUPERVISEUR",
+        "ADMIN"
+      ]
+    },
+    "public.support_statut": {
+      "name": "support_statut",
+      "schema": "public",
+      "values": [
+        "EN_ATTENTE",
+        "EN_COURS",
+        "TERMINE",
+        "EXPEDIE"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

@@ -1,16 +1,18 @@
 export interface User {
-    code_utilisateur: number;
-    code_role: number;
+    codeUtilisateur: number; // id du user
+    roleUtilisateur: EnumRoleUtilisateur;
     nom: string;
     prenom: string;
-    code_preparateur?: string | null;
+    codePreparateur?: string | null;
     actif: boolean;
-    date_creation: Date;
+    dateCreation: Date;
 }
 
 export interface CreateUserRequest {
     codePreparateur: string | null;
-    codeRole: number;
+    roleUtilisateur: EnumRoleUtilisateur;
     nom: string;
     prenom: string;
 }
+
+export type EnumRoleUtilisateur = 'PREPARATEUR' | 'SUPERVISEUR' | 'ADMIN';

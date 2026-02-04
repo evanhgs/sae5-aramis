@@ -15,6 +15,27 @@
       "when": 1770157213211,
       "tag": "0001_clear_luckman",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1770204084164,
+      "tag": "0002_smooth_red_ghost",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1770204272710,
+      "tag": "0003_wet_scourge",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1770204376946,
+      "tag": "0004_talented_loki",
+      "breakpoints": true
     }
   ]
 }

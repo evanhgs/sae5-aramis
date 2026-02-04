@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { utilisateur } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { CreateUserRequest } from "@/types/user";
-import { createLogin, createRandomPassword } from "@/lib/utils"; 
+import {createCodePreparateur, generatePassword} from "@/lib/utils";
 
 // GET - Récupérer tous les utilisateurs
 export async function GET(request: NextRequest) {
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
       const result = await db
         .select()
         .from(utilisateur)
-        .where(eq(utilisateur.codeUtilisateur, parseInt(codeUtilisateur)))
+        .where(eq(utilisateur.id, parseInt(codeUtilisateur)))
         .limit(1);
 
       if (result.length === 0) {
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body: CreateUserRequest = await request.json();
-    const { roleUtilisateur, nom, prenom, codePreparateur } = body;
+    const { roleUtilisateur, nom, prenom } = body;
 
     // Validation des données
     if (!roleUtilisateur || !nom || !prenom) {
@@ -57,35 +57,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // check codePrepa
-    if (codePreparateur !== undefined && codePreparateur !== null) {
-      if (codePreparateur.length !== 3) {
-        return NextResponse.json(
-          { error: "codePreparateur doit être un code à 3 caractères" },
-          { status: 400 }
-        );
-      }
-
-      if (!/^\d{3}$/.test(codePreparateur)) {
-        return NextResponse.json(
-          { error: "codePreparateur doit contenir uniquement 3 chiffres (ex: '001', '123')" },
-          { status: 400 }
-        );
-      }
+    if (!["PREPARATEUR", "SUPERVISEUR", "ADMIN"].includes(roleUtilisateur)) {
+      return NextResponse.json(
+          {error: "roleUtilisateur invalide (PREPARATEUR | SUPERVISEUR)"},
+          {status: 400}
+      )
     }
 
-    const userLogin: string = createLogin(nom, prenom);
 
-    const userPassword: string = createRandomPassword(userLogin);
+    const codePreparateur = await createCodePreparateur();
 
     const [newUser] = await db
       .insert(utilisateur)
       .values({
+        codePreparateur: codePreparateur,
         roleUtilisateur: roleUtilisateur,
         nom: nom,
         prenom: prenom,
-        login: userLogin,
-        password: userPassword,
+        password: generatePassword(codePreparateur),
         actif: true,
       })
       .returning();

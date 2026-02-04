@@ -1,4 +1,4 @@
 export type loginRequest = {
-    login: string,
+    codePreparateur: string,
     password: string
 }

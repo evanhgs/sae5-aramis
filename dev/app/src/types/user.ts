@@ -1,9 +1,9 @@
 export interface User {
-    codeUtilisateur: number; // id du user
+    id: number;
+    codePreparateur?: string | null;
     roleUtilisateur: EnumRoleUtilisateur;
     nom: string;
     prenom: string;
-    codePreparateur?: string | null;
     actif: boolean;
     dateCreation: Date;
 }

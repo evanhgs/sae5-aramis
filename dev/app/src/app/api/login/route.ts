@@ -9,16 +9,16 @@ import bcrypt from 'bcrypt';
 export async function POST(request: NextRequest) {
     try {
         const body: loginRequest = await request.json();
-        const { login, password } = body;
+        const { codePreparateur, password } = body;
 
-        if (!login || !password) {
-            return NextResponse.json({ error: "login et password sont requis" }, { status: 400 });
+        if (!codePreparateur || !password) {
+            return NextResponse.json({ error: "codePreparateur et password sont requis" }, { status: 400 });
         }
 
         const [user] = await db
             .select()
             .from(utilisateur)
-            .where(eq(utilisateur.login, login))
+            .where(eq(utilisateur.codePreparateur, codePreparateur))
             .limit(1);
 
         if (!user || !await bcrypt.compare(password, user.password)) {
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
 
         const token = jwt.sign(
             {
-                userId: user.codeUtilisateur,
+                userId: user.id,
                 roleUtilisateur: user.roleUtilisateur,
                 nom: user.nom,
                 prenom: user.prenom,

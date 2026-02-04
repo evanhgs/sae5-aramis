@@ -1,0 +1,1 @@
+ALTER TABLE "utilisateur" ALTER COLUMN "role_utilisateur" SET DEFAULT 'PREPARATEUR';

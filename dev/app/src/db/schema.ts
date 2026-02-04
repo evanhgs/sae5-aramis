@@ -39,23 +39,17 @@ export const historiqueActionEnum = pgEnum("historique_action", [
     "MANQUANT",
 ]);
 
-export const roleUtilisateur = pgEnum("roleUtilisateur", [
-    "PREPARATEUR",
-    "SUPERVISEUR",
-    "ADMIN",
-])
-
 // ============================================
 // TABLES
 // ============================================
 
 // Table des utilisateurs (préparateurs, superviseurs)
 export const utilisateur = pgTable("utilisateur", {
-    codeUtilisateur: serial("code_utilisateur").primaryKey(), // son id
-    roleUtilisateur: roleUtilisateur("role_utilisateur").notNull(),
-    nom: varchar("nom", { length: 100 }).notNull(),
+    id: serial("id").primaryKey(), // son id
+    codePreparateur: char("code_preparateur", { length: 3 }).notNull().unique(), // aka le login
+    roleUtilisateur: varchar("role_utilisateur", {length: 20}).notNull().default("PREPARATEUR"),
+    nom: varchar("nom", {length: 100}).notNull(),
     prenom: varchar("prenom", { length: 100 }).notNull(),
-    login: varchar("login", { length: 8 }).notNull().unique(),
     password: varchar("password", { length: 60 }).notNull(),
     actif: boolean("actif").default(true).notNull(),
     dateCreation: timestamp("date_creation").defaultNow().notNull(),
@@ -182,7 +176,7 @@ export const support = pgTable(
         codeTypeContenant: integer("code_type_contenant")
             .notNull()
             .references(() => typeContenant.codeTypeContenant),
-        codePreparateur: integer("code_preparateur").references(() => utilisateur.codeUtilisateur),
+        codePreparateur: integer("code_preparateur").references(() => utilisateur.id),
         statut: supportStatutEnum("statut").default("EN_ATTENTE").notNull(),
         ordreCircuit: integer("ordre_circuit"),
         dateCreation: timestamp("date_creation").defaultNow().notNull(),
@@ -231,7 +225,7 @@ export const historiquePreparation = pgTable(
         codeHistorique: serial("code_historique").primaryKey(),
         codePreparateur: integer("code_preparateur")
             .notNull()
-            .references(() => utilisateur.codeUtilisateur),
+            .references(() => utilisateur.id),
         codeSupport: integer("code_support")
             .notNull()
             .references(() => support.codeSupport),
@@ -315,7 +309,7 @@ export const supportRelations = relations(support, ({ one, many }) => ({
     }),
     preparateur: one(utilisateur, {
         fields: [support.codePreparateur],
-        references: [utilisateur.codeUtilisateur],
+        references: [utilisateur.id],
     }),
     lignes: many(ligneSupport),
     historiques: many(historiquePreparation),
@@ -335,7 +329,7 @@ export const ligneSupportRelations = relations(ligneSupport, ({ one }) => ({
 export const historiquePreparationRelations = relations(historiquePreparation, ({ one }) => ({
     preparateur: one(utilisateur, {
         fields: [historiquePreparation.codePreparateur],
-        references: [utilisateur.codeUtilisateur],
+        references: [utilisateur.id],
     }),
     support: one(support, {
         fields: [historiquePreparation.codeSupport],
@@ -350,7 +344,6 @@ export const historiquePreparationRelations = relations(historiquePreparation, (
 // ============================================
 // TYPES
 // ============================================
-
 export type Utilisateur = typeof utilisateur.$inferSelect;
 export type NewUtilisateur = typeof utilisateur.$inferInsert;
 

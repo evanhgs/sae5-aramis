@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { utilisateur } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { CreateUserRequest } from "@/types/user";
-import bcrypt from "bcrypt";
+import { createLogin, createRandomPassword } from "@/lib/utils"; 
 
 // GET - Récupérer tous les utilisateurs
 export async function GET(request: NextRequest) {
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
     const [newUser] = await db
       .insert(utilisateur)
       .values({
-        roleUtilisateur,
+        roleUtilisateur: roleUtilisateur,
         nom: nom,
         prenom: prenom,
         login: userLogin,
@@ -99,12 +99,4 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
-
-export function createLogin(nom: string, prenom: string) {
-  return nom.toLowerCase().slice(0, 7) + prenom.toLowerCase().slice(0, 1);
-}
-
-export function createRandomPassword(login: string) {
-  return bcrypt.hashSync(login, 10);
 }

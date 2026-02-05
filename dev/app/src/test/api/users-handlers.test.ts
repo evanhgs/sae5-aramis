@@ -10,7 +10,7 @@ import {
   GET as getUserById,
   PUT as updateUser,
   DELETE as deleteUser,
-} from "@/app/api/users/[id]/route";
+} from "@/app/api/users/[codePrepa]/route";
 
 describe("API Users Handlers", () => {
   let testRoles: typeof role.$inferSelect[];
@@ -199,7 +199,7 @@ describe("API Users Handlers", () => {
     });
   });
 
-  describe("GET /api/users/[id]", () => {
+  describe("GET /api/users/[codePrepa]", () => {
     it("devrait récupérer un utilisateur par ID", async () => {
       const createdUser = await db.insert(utilisateur).values({
         codeRole: testRoles[0].codeRole,
@@ -218,7 +218,7 @@ describe("API Users Handlers", () => {
       );
 
       const response = await getUserById(request, {
-        params: Promise.resolve({ id: userId.toString() }),
+        params: Promise.resolve({ codePrepa: userId.toString() }),
       });
       expect(response.status).toBe(200);
 
@@ -235,7 +235,7 @@ describe("API Users Handlers", () => {
       });
 
       const response = await getUserById(request, {
-        params: Promise.resolve({ id: "99999" }),
+        params: Promise.resolve({ codePrepa: "99999" }),
       });
       expect(response.status).toBe(404);
 
@@ -249,7 +249,7 @@ describe("API Users Handlers", () => {
       });
 
       const response = await getUserById(request, {
-        params: Promise.resolve({ id: "invalid" }),
+        params: Promise.resolve({ codePrepa: "invalid" }),
       });
       expect(response.status).toBe(400);
 
@@ -258,7 +258,7 @@ describe("API Users Handlers", () => {
     });
   });
 
-  describe("PUT /api/users/[id]", () => {
+  describe("PUT /api/users/[codePrepa]", () => {
     it("devrait mettre à jour un utilisateur", async () => {
       const createdUser = await db.insert(utilisateur).values({
         codeRole: testRoles[0].codeRole,
@@ -356,7 +356,7 @@ describe("API Users Handlers", () => {
     });
   });
 
-  describe("DELETE /api/users/[id]", () => {
+  describe("DELETE /api/users/[codePrepa]", () => {
     it("devrait supprimer un utilisateur", async () => {
       // Créer un utilisateur à supprimer
       const createdUser = await db.insert(utilisateur).values({
@@ -391,7 +391,7 @@ describe("API Users Handlers", () => {
       );
 
       const checkResponse = await getUserById(checkRequest, {
-        params: Promise.resolve({ id: userIdToDelete.toString() }),
+        params: Promise.resolve({ codePrepa: userIdToDelete.toString() }),
       });
       expect(checkResponse.status).toBe(404);
     });

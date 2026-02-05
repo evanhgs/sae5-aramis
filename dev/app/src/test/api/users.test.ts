@@ -208,7 +208,7 @@ describe("API Users", () => {
     });
   });
 
-  describe("GET /api/users/[id]", () => {
+  describe("GET /api/users/[codePrepa]", () => {
     let userId: number;
 
     beforeAll(async () => {
@@ -249,7 +249,7 @@ describe("API Users", () => {
     });
   });
 
-  describe("PUT /api/users/[id]", () => {
+  describe("PUT /api/users/[codePrepa]", () => {
     let userId: number;
 
     beforeAll(async () => {
@@ -364,7 +364,7 @@ describe("API Users", () => {
     });
   });
 
-  describe("DELETE /api/users/[id]", () => {
+  describe("DELETE /api/users/[codePrepa]", () => {
     it("devrait supprimer un utilisateur", async () => {
       // Créer un utilisateur à supprimer
       const createdUser = await db.insert(utilisateur).values({

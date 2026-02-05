@@ -51,17 +51,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
 
     // login et set l'auth dans l'app
-    const login = async (login: string, password: string) => {
-        const response = await axios.post('/api/login', { login, password })
+    const login = async (codePreparateur: string, password: string) => {
+        const response = await axios.post('/api/login', { codePreparateur, password })
         const { token, user } = response.data
         localStorage.setItem('token', token)
         setUser(user);
-
     }
 
     const logout = () => {
         localStorage.removeItem('token')
         setUser(undefined);
+        window.location.href = '/';
     }
 
     return (

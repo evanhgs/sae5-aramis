@@ -3,16 +3,15 @@ import { db } from "@/lib/db";
 import { utilisateur } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
-// GET - Récupérer un utilisateur par ID
+// GET - Récupérer un utilisateur par son code préparateur
 export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  _request: NextRequest,
+  { params }: { params: Promise<{ codePrepa: string }> }
 ) {
   try {
-    const { id } = await params;
-    const codeUtilisateur = parseInt(id);
+    const { codePrepa } = await params;
 
-    if (isNaN(codeUtilisateur)) {
+    if (codePrepa === undefined || codePrepa === null || codePrepa.length !== 3) {
       return NextResponse.json(
         { error: "ID invalide" },
         { status: 400 }
@@ -22,7 +21,7 @@ export async function GET(
     const result = await db
       .select()
       .from(utilisateur)
-      .where(eq(utilisateur.codeUtilisateur, codeUtilisateur))
+      .where(eq(utilisateur.codePreparateur, codePrepa))
       .limit(1);
 
     if (result.length === 0) {
@@ -86,7 +85,7 @@ export async function PUT(
     const existingUserResult = await db
       .select()
       .from(utilisateur)
-      .where(eq(utilisateur.codeUtilisateur, codeUtilisateur))
+      .where(eq(utilisateur.id, codeUtilisateur))
       .limit(1);
 
     if (existingUserResult.length === 0) {
@@ -107,7 +106,7 @@ export async function PUT(
     const updatedUser = await db
       .update(utilisateur)
       .set(updateData)
-      .where(eq(utilisateur.codeUtilisateur, codeUtilisateur))
+      .where(eq(utilisateur.id, codeUtilisateur))
       .returning();
 
     return NextResponse.json(updatedUser[0]);
@@ -141,7 +140,7 @@ export async function DELETE(
     const existingUserResult = await db
       .select()
       .from(utilisateur)
-      .where(eq(utilisateur.codeUtilisateur, codeUtilisateur))
+      .where(eq(utilisateur.id, codeUtilisateur))
       .limit(1);
 
     if (existingUserResult.length === 0) {
@@ -153,7 +152,7 @@ export async function DELETE(
 
     await db
       .delete(utilisateur)
-      .where(eq(utilisateur.codeUtilisateur, codeUtilisateur));
+      .where(eq(utilisateur.id, codeUtilisateur));
 
     return NextResponse.json(
       { message: "Utilisateur supprimé avec succès" },

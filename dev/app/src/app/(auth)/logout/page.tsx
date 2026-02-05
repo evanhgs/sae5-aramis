@@ -1,3 +1,5 @@
+import LogoutForm from "@/features/auth/logout-form";
+
 export default function LogoutPage() {
-    return <><button>logout</button></>
+    return <LogoutForm />;
 }

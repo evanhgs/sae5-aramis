@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { support, commande, typeContenant, utilisateur } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { SupportRequest } from "@/types/support";
 
 // GET - Récupérer tous les supports (avec jointures)
 // Option: ?code_support=123 pour en récupérer un seul
@@ -57,9 +58,10 @@ export async function GET(request: NextRequest) {
 }
 
 // POST - Créer un nouveau support
+// pour créer un support il faut un CLIENT, une COMMANDE, un PREPARATEUR (user), un TYPE_CONTENANT
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const body: SupportRequest = await request.json();
 
     const {
       numeroSupport,
@@ -80,7 +82,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // petit contrôle "soft" sur statut (ton enum côté DB fera foi de toute façon)
     const allowedStatuts = ["EN_ATTENTE", "EN_COURS", "TERMINE", "EXPEDIE"];
     if (statut !== undefined && statut !== null && !allowedStatuts.includes(String(statut))) {
       return NextResponse.json(
@@ -89,7 +90,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const inserted = await db
+    const [inserted] = await db
       .insert(support)
       .values({
         numeroSupport: numeroSupport ?? null,
@@ -103,26 +104,9 @@ export async function POST(request: NextRequest) {
       })
       .returning();
 
-    return NextResponse.json(inserted[0], { status: 201 });
+    return NextResponse.json(inserted, { status: 201 });
   } catch (error: any) {
     console.error("Erreur lors de la création du support:", error);
-
-    // Contrainte unique (ex: numero_support unique)
-    if (error.code === "23505") {
-      return NextResponse.json(
-        { error: "Un support avec ce numero_support existe déjà" },
-        { status: 409 }
-      );
-    }
-
-    // Contrainte FK (code_commande / code_type_contenant / code_preparateur)
-    if (error.code === "23503") {
-      return NextResponse.json(
-        { error: "Référence invalide (commande, type_contenant ou préparateur inexistant)" },
-        { status: 409 }
-      );
-    }
-
     return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }
 }

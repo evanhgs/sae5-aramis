@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
       .from(support)
       .leftJoin(commande, eq(support.codeCommande, commande.codeCommande))
       .leftJoin(typeContenant, eq(support.codeTypeContenant, typeContenant.codeTypeContenant))
-      .leftJoin(utilisateur, eq(support.codePreparateur, utilisateur.codeUtilisateur));
+      .leftJoin(utilisateur, eq(support.codePreparateur, utilisateur.id));
 
     if (codeSupport) {
       const parsed = parseInt(codeSupport);

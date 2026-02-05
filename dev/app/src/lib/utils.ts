@@ -2,10 +2,7 @@ import bcrypt from "bcrypt";
 import {db} from "@/lib/db";
 import {utilisateur} from "@/db/schema";
 import {sql} from "drizzle-orm";
-
-export function createLogin(nom: string, prenom: string) {
-    return nom.toLowerCase().slice(0, 7) + prenom.toLowerCase().slice(0, 1);
-}
+import jwt from "jsonwebtoken";
 
 export function generatePassword(T: string) {
     return bcrypt.hashSync(T, 10);
@@ -29,6 +26,7 @@ export async function createCodePreparateur(): Promise<string> {
 
 export function decodeToken(token: string) {
     try {
+        jwt.verify(token, process.env.JWT_SECRET!);
         const base64Payload = token.split(".")[1];
         const payload = Buffer.from(base64Payload, "base64").toString();
         return JSON.parse(payload);

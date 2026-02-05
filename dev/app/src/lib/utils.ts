@@ -2,7 +2,6 @@ import bcrypt from "bcrypt";
 import {db} from "@/lib/db";
 import {utilisateur} from "@/db/schema";
 import {sql} from "drizzle-orm";
-import jwt from "jsonwebtoken";
 
 export function generatePassword(T: string) {
     return bcrypt.hashSync(T, 10);
@@ -24,13 +23,15 @@ export async function createCodePreparateur(): Promise<string> {
     return newCode.toString().padStart(3, '0');
 }
 
-export function decodeToken(token: string) {
-    try {
-        jwt.verify(token, process.env.JWT_SECRET!);
-        const base64Payload = token.split(".")[1];
-        const payload = Buffer.from(base64Payload, "base64").toString();
-        return JSON.parse(payload);
-    } catch {
-        return null;
+export const getRedirectPathForRole = (role: string): string => {
+    switch (role) {
+        case 'ADMIN':
+            return '/superviseur/users';
+        case 'SUPERVISEUR':
+            return '/superviseur';
+        case 'PREPARATEUR':
+            return '/preparateur';
+        default:
+            return '/';
     }
-}
+};

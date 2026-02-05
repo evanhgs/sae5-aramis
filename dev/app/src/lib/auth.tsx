@@ -56,12 +56,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const { token, user } = response.data
         localStorage.setItem('token', token)
         setUser(user);
-
     }
 
     const logout = () => {
         localStorage.removeItem('token')
         setUser(undefined);
+        window.location.href = '/';
     }
 
     return (

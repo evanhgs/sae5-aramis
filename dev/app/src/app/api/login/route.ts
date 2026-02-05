@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { loginRequest } from "@/types/auth";
+import {DecodedUser, loginRequest} from "@/types/auth";
 import { db } from "@/lib/db";
 import { utilisateur } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -46,5 +46,22 @@ export async function POST(request: NextRequest) {
     } catch (error) {
         console.error("Erreur lors de l'authentification:", error);
         return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
+    }
+}
+
+export function decodeToken(token: string): DecodedUser | null {
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET!) as DecodedUser;
+        return {
+            userId: decoded.userId,
+            roleUtilisateur: decoded.roleUtilisateur,
+            nom: decoded.nom,
+            prenom: decoded.prenom,
+            iat: decoded.iat,
+            exp: decoded.exp
+        };
+    } catch (error) {
+        console.error("Erreur lors du décodage du token:", error);
+        return null;
     }
 }

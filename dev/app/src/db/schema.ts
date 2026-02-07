@@ -50,7 +50,7 @@ export const utilisateur = pgTable("utilisateur", {
     roleUtilisateur: varchar("role_utilisateur", {length: 20}).notNull().default("PREPARATEUR"),
     nom: varchar("nom", {length: 100}).notNull(),
     prenom: varchar("prenom", { length: 100 }).notNull(),
-    password: varchar("password", { length: 60 }).notNull(),
+    password: varchar("password", { length: 60 }),
     actif: boolean("actif").default(true).notNull(),
     dateCreation: timestamp("date_creation").defaultNow().notNull(),
 });

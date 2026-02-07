@@ -5,7 +5,8 @@ import { createContext, useContext, useState, useEffect } from "react";
 
 interface AuthContextType {
     user: User | undefined;
-    login: (login: string, password: string) => Promise<void>;
+    loginSuperviseur: (login: string, password: string) => Promise<void>;
+    loginPreparateur: (codePreparateur: string) => Promise<void>;
     logout: () => void;
     loading: boolean;
 }
@@ -51,9 +52,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
 
     // login et set l'auth dans l'app
-    const login = async (codePreparateur: string, password: string) => {
-        const response = await axios.post('/api/login', { codePreparateur, password })
+    const loginSuperviseur = async (codePreparateur: string, password: string) => {
+        const response = await axios.post('/api/login/superviseur', { codePreparateur, password })
         const { token, user } = response.data
+        localStorage.setItem('token', token)
+        setUser(user);
+    }
+
+    const loginPreparateur = async (codePreparateur: string) => {
+        const response = await axios.post('/api/login/preparateur', { codePreparateur })
+        const {token, user} = response.data
         localStorage.setItem('token', token)
         setUser(user);
     }
@@ -68,7 +76,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         <AuthContext.Provider
             value={{
                 user,
-                login,
+                loginSuperviseur,
+                loginPreparateur,
                 logout,
                 loading
             }}

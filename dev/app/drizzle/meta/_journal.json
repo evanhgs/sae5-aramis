@@ -78,6 +78,13 @@
       "when": 1770244198267,
       "tag": "0010_cultured_shinobi_shaw",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1770457333947,
+      "tag": "0011_fine_ogun",
+      "breakpoints": true
     }
   ]
 }

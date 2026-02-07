@@ -20,7 +20,10 @@ export async function POST(request: NextRequest) {
             .from(utilisateur)
             .where(eq(utilisateur.codePreparateur, codePreparateur))
             .limit(1);
-
+        if (!password) {
+            return NextResponse.json({error:"password est requis"}, {status: 401})
+        }
+        // @ts-ignore
         if (!user || !await bcrypt.compare(password, user.password)) {
             return NextResponse.json({ error: "Identifiants invalides" }, { status: 401 });
         }

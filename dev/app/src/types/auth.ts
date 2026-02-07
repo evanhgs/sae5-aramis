@@ -3,6 +3,10 @@ export type loginRequest = {
     password: string
 }
 
+export type loginRequestPreparateur = {
+    codePreparateur: string
+}
+
 export interface DecodedUser {
     userId: number;
     roleUtilisateur: string;

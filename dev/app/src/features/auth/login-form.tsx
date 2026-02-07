@@ -13,25 +13,42 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
     const [errors, setErrors] = React.useState('');
     const [loading, setLoading] = React.useState(false);
     const [showPassword, setShowPassword] = React.useState(false);
+    const [isSuperviseur, setIsSuperviseur] = React.useState(false);
 
-    const { login } = useAuth();
+    const { loginSuperviseur, loginPreparateur } = useAuth();
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
         setErrors('');
 
-        try {
-            await login(loginValue, password);
-            onSuccess();
-        } catch (error) {
-            if (error instanceof AxiosError) {
-                setErrors(error.response?.data?.message || 'Erreur de connexion');
-            } else {
-                setErrors('Erreur serveur');
+        if (isSuperviseur) {
+            try {
+                await loginSuperviseur(loginValue, password);
+                onSuccess();
+            } catch (error) {
+                if (error instanceof AxiosError) {
+                    setErrors(error.response?.data?.message || 'Erreur de connexion');
+                } else {
+                    setErrors('Erreur serveur');
+                }
+            } finally {
+                setLoading(false);
             }
-        } finally {
-            setLoading(false);
+        } else {
+            try {
+                await loginPreparateur(loginValue);
+                onSuccess();
+            } catch (error) {
+                if (error instanceof AxiosError) {
+                    setErrors(error.response?.data?.message || 'Erreur de connexion');
+                } else {
+                    setErrors('Erreur serveur');
+                }
+            } finally {
+                setLoading(false);
+            }
         }
+
     }
 
     return (
@@ -68,41 +85,50 @@ export const LoginForm = ({ onSuccess }: LoginFormProps) => {
                     />
                 </div>
 
-                <div className="mb-6">
-                    <label
-                        htmlFor="password"
-                        className="block text-base font-medium text-black mb-2 dark:text-white"
-                    >
-                        Mot de Passe
-                    </label>
-                    <div className="relative">
-                        <input
-                            id="password"
-                            type={showPassword ? "text" : "password"}
-                            placeholder="Mot de Passe"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            className="w-full px-4 py-3 pr-12 text-base bg-cyan-400 dark:bg-cyan-800 dark:text-white border-2 border-[#4a5f7a] rounded text-black placeholder-cyan-700 dark:placeholder-cyan-400 focus:outline-none focus:border-[#2a4f6a]"
-                            required
-                        />
-                        <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-xl hover:opacity-70 transition-opacity"
-                            aria-label="Afficher/masquer le mot de passe"
+                {isSuperviseur && (
+                    <div className="mb-6">
+                        <label
+                            htmlFor="password"
+                            className="block text-base font-medium text-black mb-2 dark:text-white"
                         >
-                            {showPassword ? <Eye /> : <EyeClosed />}
-                        </button>
+                            Mot de Passe
+                        </label>
+                        <div className="relative">
+                            <input
+                                id="password"
+                                type={showPassword ? "text" : "password"}
+                                placeholder="Mot de Passe"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                className="w-full px-4 py-3 pr-12 text-base bg-cyan-400 dark:bg-cyan-800 dark:text-white border-2 border-[#4a5f7a] rounded text-black placeholder-cyan-700 dark:placeholder-cyan-400 focus:outline-none focus:border-[#2a4f6a]"
+                                required
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-xl hover:opacity-70 transition-opacity"
+                                aria-label="Afficher/masquer le mot de passe"
+                            >
+                                {showPassword ? <Eye /> : <EyeClosed />}
+                            </button>
+                        </div>
                     </div>
-                </div>
+                )}
 
-                <button
-                    type="submit"
-                    disabled={loading}
-                    className="px-10 py-3 bg-[#00cc00] hover:bg-[#00b300] dark:bg-green-800 text-black dark:text-white font-semibold text-base border-2 border-[#009900] rounded-full transition-colors disabled:bg-[#88cc88] disabled:cursor-not-allowed"
-                >
-                    {loading ? 'Connexion...' : 'Connexion'}
-                </button>
+                <div className="flex justify-between items-center mt-8">
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        className="px-10 py-3 bg-[#00cc00] hover:bg-[#00b300] dark:bg-green-800 text-black dark:text-white
+                     font-semibold text-base border-2 border-[#009900] rounded-full transition-colors disabled:bg-[#88cc88]
+                     disabled:cursor-not-allowed"
+                    >
+                        {loading ? 'Connexion...' : 'Connexion'}
+                    </button>
+                    <button onClick={() => setIsSuperviseur(!isSuperviseur)} className="px-10 py-3 hover:bg-cyan-100
+                 dark:bg-green-800 text-black dark:text-white font-semibold text-base rounded-2xl transition-colors disabled:bg-[#88cc88] disabled:cursor-not-allowed"
+                    >Clicker pour se connecter en tant que Superviseur</button>
+                </div>
             </form>
         </div>
     )

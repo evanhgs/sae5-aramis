@@ -3,7 +3,6 @@ import { useRouter } from 'next/navigation';
 import { LoginForm } from "@/features/auth/login-form";
 import {useAuth} from "@/lib/auth";
 import {useEffect} from "react";
-import {getRedirectPathForRole} from "@/lib/utils";
 
 const LoginPage = () => {
     const router = useRouter();

@@ -35,6 +35,7 @@ export default function PreparateurLayout({
                     {children}
                 </main>
 
+                {/*
                 <aside className="fixed right-6 top-32 bg-white dark:bg-black border-2 border-gray-800 rounded p-4 shadow-lg">
                     <h3 className="font-bold text-sm mb-3 underline">Couleur:</h3>
                     <ul className="text-sm space-y-2">
@@ -60,6 +61,7 @@ export default function PreparateurLayout({
                         </li>
                     </ul>
                 </aside>
+                */}
             </div>
         </PreparateurRoutes>
     )

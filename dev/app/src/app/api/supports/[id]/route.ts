@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { support, commande, typeContenant, utilisateur } from "@/db/schema";
+import { support, commande, utilisateur } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import {SupportRequest} from "@/types/support";
 
 // GET - Récupérer un support par ID (avec jointures)
 export async function GET(
@@ -20,7 +21,6 @@ export async function GET(
       .select()
       .from(support)
       .leftJoin(commande, eq(support.codeCommande, commande.codeCommande))
-      .leftJoin(typeContenant, eq(support.codeTypeContenant, typeContenant.codeTypeContenant))
       .leftJoin(utilisateur, eq(support.codePreparateur, utilisateur.id))
       .where(eq(support.codeSupport, codeSupport))
       .limit(1);
@@ -33,7 +33,6 @@ export async function GET(
     const payload = {
       ...row.support,
       commande: row.commande,
-      typeContenant: row.type_contenant,
       preparateur: row.utilisateur,
     };
 
@@ -57,11 +56,10 @@ export async function PUT(
       return NextResponse.json({ error: "ID invalide" }, { status: 400 });
     }
 
-    const body = await request.json();
+    const body: SupportRequest = await request.json();
     const {
       numeroSupport,
       codeCommande,
-      codeTypeContenant,
       codePreparateur,
       statut,
       ordreCircuit,
@@ -92,7 +90,6 @@ export async function PUT(
     const updateData: any = {};
     if (numeroSupport !== undefined) updateData.numeroSupport = numeroSupport ?? null;
     if (codeCommande !== undefined) updateData.codeCommande = codeCommande;
-    if (codeTypeContenant !== undefined) updateData.codeTypeContenant = codeTypeContenant;
     if (codePreparateur !== undefined) updateData.codePreparateur = codePreparateur ?? null;
     if (statut !== undefined) updateData.statut = statut;
     if (ordreCircuit !== undefined) updateData.ordreCircuit = ordreCircuit ?? null;

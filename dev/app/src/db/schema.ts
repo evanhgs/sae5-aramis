@@ -105,16 +105,7 @@ export const produit = pgTable(
     }),
 );
 
-// Table des types de contenants
-export const typeContenant = pgTable("type_contenant", {
-    codeTypeContenant: serial("code_type_contenant").primaryKey(),
-    code: varchar("code", { length: 10 }).notNull().unique(), // '090', '012'
-    designation: varchar("designation", { length: 50 }).notNull(),
-    largeurCm: decimal("largeur_cm", { precision: 6, scale: 2 }).notNull(),
-    longueurCm: decimal("longueur_cm", { precision: 6, scale: 2 }).notNull(),
-    capaciteMaxKg: decimal("capacite_max_kg", { precision: 8, scale: 2 }),
-    //actif: boolean("actif").default(true).notNull(),
-});
+// la table typeContenant n'a pas lieu d'etre, c'est un redondance avec les champs dans la table produit
 
 // Table des clients
 export const client = pgTable("client", {
@@ -163,9 +154,6 @@ export const support = pgTable(
         codeCommande: integer("code_commande")
             .notNull()
             .references(() => commande.codeCommande),
-        codeTypeContenant: integer("code_type_contenant")
-            .notNull()
-            .references(() => typeContenant.codeTypeContenant),
         codePreparateur: integer("code_preparateur").references(() => utilisateur.id),
         statut: supportStatutEnum("statut").default("EN_ATTENTE").notNull(),
         ordreCircuit: integer("ordre_circuit"),
@@ -256,9 +244,6 @@ export const produitRelations = relations(produit, ({ one, many }) => ({
     historiques: many(historiquePreparation),
 }));
 
-export const typeContenantRelations = relations(typeContenant, ({ many }) => ({
-    supports: many(support),
-}));
 
 export const clientRelations = relations(client, ({ many }) => ({
     commandes: many(commande),
@@ -285,10 +270,6 @@ export const supportRelations = relations(support, ({ one, many }) => ({
     commande: one(commande, {
         fields: [support.codeCommande],
         references: [commande.codeCommande],
-    }),
-    typeContenant: one(typeContenant, {
-        fields: [support.codeTypeContenant],
-        references: [typeContenant.codeTypeContenant],
     }),
     preparateur: one(utilisateur, {
         fields: [support.codePreparateur],
@@ -335,9 +316,6 @@ export type NewEmplacement = typeof emplacement.$inferInsert;
 
 export type Produit = typeof produit.$inferSelect;
 export type NewProduit = typeof produit.$inferInsert;
-
-export type TypeContenant = typeof typeContenant.$inferSelect;
-export type NewTypeContenant = typeof typeContenant.$inferInsert;
 
 export type Client = typeof client.$inferSelect;
 export type NewClient = typeof client.$inferInsert;

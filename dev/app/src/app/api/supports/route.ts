@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { support, commande, typeContenant, utilisateur } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import {support, commande, utilisateur, ligneSupport} from "@/db/schema";
+import {eq, sql} from "drizzle-orm";
 import { SupportRequest } from "@/types/support";
 
 // GET - Récupérer tous les supports (avec jointures)
@@ -15,7 +15,6 @@ export async function GET(request: NextRequest) {
       .select()
       .from(support)
       .leftJoin(commande, eq(support.codeCommande, commande.codeCommande))
-      .leftJoin(typeContenant, eq(support.codeTypeContenant, typeContenant.codeTypeContenant))
       .leftJoin(utilisateur, eq(support.codePreparateur, utilisateur.id));
 
     if (codeSupport) {
@@ -34,7 +33,6 @@ export async function GET(request: NextRequest) {
       const payload = {
         ...row.support,
         commande: row.commande,
-        typeContenant: row.type_contenant,
         preparateur: row.utilisateur,
       };
 
@@ -46,7 +44,6 @@ export async function GET(request: NextRequest) {
     const supports = result.map((row) => ({
       ...row.support,
       commande: row.commande,
-      typeContenant: row.type_contenant,
       preparateur: row.utilisateur,
     }));
 
@@ -66,7 +63,6 @@ export async function POST(request: NextRequest) {
     const {
       numeroSupport,
       codeCommande,
-      codeTypeContenant,
       codePreparateur,
       statut,
       ordreCircuit,
@@ -75,9 +71,9 @@ export async function POST(request: NextRequest) {
     } = body;
 
     // Validation des données minimales
-    if (!codeCommande || !codeTypeContenant) {
+    if (!codeCommande) {
       return NextResponse.json(
-        { error: "codeCommande et codeTypeContenant sont requis" },
+        { error: "codeCommande est requis" },
         { status: 400 }
       );
     }
@@ -95,7 +91,6 @@ export async function POST(request: NextRequest) {
       .values({
         numeroSupport: numeroSupport ?? null,
         codeCommande,
-        codeTypeContenant,
         codePreparateur: codePreparateur ?? null,
         statut: statut ?? "EN_ATTENTE",
         ordreCircuit: ordreCircuit ?? null,
@@ -109,4 +104,18 @@ export async function POST(request: NextRequest) {
     console.error("Erreur lors de la création du support:", error);
     return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }
+}
+
+
+export async function PUT(req: Request) {
+  const { ligneId, statut } = await req.json();
+
+  await db.update(ligneSupport)
+      .set({
+        statut,
+        quantitePreparee: sql`quantite_prevue`
+      })
+      .where(eq(ligneSupport.codeLigneSupport, ligneId));
+
+  return Response.json({ success: true });
 }

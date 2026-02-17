@@ -21,7 +21,7 @@ export async function GET(
       .from(support)
       .leftJoin(commande, eq(support.codeCommande, commande.codeCommande))
       .leftJoin(typeContenant, eq(support.codeTypeContenant, typeContenant.codeTypeContenant))
-      .leftJoin(utilisateur, eq(support.codePreparateur, utilisateur.codeUtilisateur))
+      .leftJoin(utilisateur, eq(support.codePreparateur, utilisateur.id))
       .where(eq(support.codeSupport, codeSupport))
       .limit(1);
 

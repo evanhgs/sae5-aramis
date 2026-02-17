@@ -113,7 +113,7 @@ export const typeContenant = pgTable("type_contenant", {
     largeurCm: decimal("largeur_cm", { precision: 6, scale: 2 }).notNull(),
     longueurCm: decimal("longueur_cm", { precision: 6, scale: 2 }).notNull(),
     capaciteMaxKg: decimal("capacite_max_kg", { precision: 8, scale: 2 }),
-    actif: boolean("actif").default(true).notNull(),
+    //actif: boolean("actif").default(true).notNull(),
 });
 
 // Table des clients
@@ -121,7 +121,7 @@ export const client = pgTable("client", {
     codeClient: char("code_client", { length: 5 }).primaryKey(), // chk en DB
     nomClient: varchar("nom_client", { length: 100 }).notNull(),
     adresse: text("adresse"),
-    actif: boolean("actif").default(true).notNull(),
+    //actif: boolean("actif").default(true).notNull(),
 });
 
 // Table des quais
@@ -129,14 +129,7 @@ export const quai = pgTable("quai", {
     codeQuai: serial("code_quai").primaryKey(),
     numeroQuai: varchar("numero_quai", { length: 10 }).notNull().unique(),
     designation: varchar("designation", { length: 50 }),
-    actif: boolean("actif").default(true).notNull(),
-});
-
-// Table des statuts de commande
-export const statutCommande = pgTable("statut_commande", {
-    codeStatut: serial("code_statut").primaryKey(),
-    designation: varchar("designation", { length: 50 }).notNull().unique(),
-    ordreAffichage: integer("ordre_affichage"),
+    //actif: boolean("actif").default(true).notNull(),
 });
 
 // Table des commandes
@@ -149,9 +142,7 @@ export const commande = pgTable(
             .notNull()
             .references(() => client.codeClient),
         codeQuai: integer("code_quai").references(() => quai.codeQuai),
-        codeStatut: integer("code_statut")
-            .notNull()
-            .references(() => statutCommande.codeStatut),
+        statut: varchar("statut", {length: 20}).notNull().default("EN_COURS"),
         dateCreation: timestamp("date_creation").defaultNow().notNull(),
         datePreparation: timestamp("date_preparation"),
         dateExpedition: timestamp("date_expedition"),
@@ -159,7 +150,6 @@ export const commande = pgTable(
     },
     (t) => ({
         idxCommandeClient: index("idx_commande_client").on(t.codeClient),
-        idxCommandeStatut: index("idx_commande_statut").on(t.codeStatut),
         idxCommandeDate: index("idx_commande_date").on(t.dateCreation),
     }),
 );
@@ -278,9 +268,6 @@ export const quaiRelations = relations(quai, ({ many }) => ({
     commandes: many(commande),
 }));
 
-export const statutCommandeRelations = relations(statutCommande, ({ many }) => ({
-    commandes: many(commande),
-}));
 
 export const commandeRelations = relations(commande, ({ one, many }) => ({
     client: one(client, {
@@ -290,10 +277,6 @@ export const commandeRelations = relations(commande, ({ one, many }) => ({
     quai: one(quai, {
         fields: [commande.codeQuai],
         references: [quai.codeQuai],
-    }),
-    statut: one(statutCommande, {
-        fields: [commande.codeStatut],
-        references: [statutCommande.codeStatut],
     }),
     supports: many(support),
 }));
@@ -361,9 +344,6 @@ export type NewClient = typeof client.$inferInsert;
 
 export type Quai = typeof quai.$inferSelect;
 export type NewQuai = typeof quai.$inferInsert;
-
-export type StatutCommande = typeof statutCommande.$inferSelect;
-export type NewStatutCommande = typeof statutCommande.$inferInsert;
 
 export type Commande = typeof commande.$inferSelect;
 export type NewCommande = typeof commande.$inferInsert;

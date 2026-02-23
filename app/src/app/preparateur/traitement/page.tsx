@@ -27,7 +27,13 @@ const TraitementPage = () => {
         fetchSupport();
     }, []);
 
-    if (!lignes.length) return <div>Chargement...</div>;
+    if (!lignes.length) return (
+        <div className="flex items-center justify-center w-full h-full">
+            <p className="text-2xl md:text-3xl font-semibold text-gray-600 dark:text-gray-300">
+                Chargement...
+            </p>
+        </div>
+    );
 
     const current: LigneSupportDTO  = lignes[currentIndex];
 
@@ -63,8 +69,9 @@ const TraitementPage = () => {
 
     if (supportTermine) {
         return (
-            <div className="p-10 text-center">
-                <h1 className="text-4xl font-bold text-green-600">
+            <div className="p-8 md:p-12 text-center bg-white dark:bg-gray-800 border-4 border-gray-800 rounded-2xl
+                          shadow-lg w-full">
+                <h1 className="text-4xl md:text-5xl font-bold text-green-600 dark:text-green-400">
                     ✅ Support terminé
                 </h1>
             </div>
@@ -72,38 +79,45 @@ const TraitementPage = () => {
     }
 
     return (
-        <div className="bg-white dark:bg-gray-800 border-2 border-gray-800 rounded-lg p-8 shadow-lg">
+        <div className="bg-white dark:bg-gray-800 border-4 border-gray-800 rounded-2xl p-6 md:p-10 shadow-lg w-full">
 
-            <div className="flex items-center gap-4 mb-8">
-                <Package size={64} />
-                <div>
-                    <h1 className="text-3xl font-bold">
+            <div className="flex items-center gap-4 md:gap-6 mb-6 md:mb-8">
+                <Package className="w-12 h-12 md:w-16 md:h-16 flex-shrink-0" />
+                <div className="min-w-0">
+                    <h1 className="text-2xl md:text-4xl font-bold text-gray-900 dark:text-white">
                         Produit {currentIndex + 1} / {lignes.length}
                     </h1>
-                    <p className="text-gray-500">
+                    <p className="text-lg md:text-xl text-gray-500 dark:text-gray-400 mt-1 truncate">
                         {current.designation}
                     </p>
                 </div>
             </div>
 
-            <div className="text-center text-4xl font-bold bg-blue-100 p-10 rounded mb-10">
+            <div className="text-center text-3xl md:text-5xl font-bold bg-blue-100 dark:bg-blue-900
+                          text-gray-900 dark:text-white p-8 md:p-12 rounded-xl mb-8 md:mb-10 shadow-inner">
                 {current.position.zone} - {current.position.allee} - {current.position.emplacement} - {current.position.niveau}
             </div>
 
-            <div className="flex justify-between gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
 
                 <button
                     onClick={() => updateStatut("MANQUANT")}
-                    className="bg-red-600 text-white text-2xl px-10 py-6 rounded hover:scale-105 transition"
+                    className="bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xl md:text-3xl
+                             font-bold px-8 py-6 md:px-12 md:py-8 rounded-xl border-3 border-red-800
+                             hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg hover:shadow-xl
+                             touch-manipulation min-h-[80px] md:min-h-[100px]"
                 >
-                    Manquant
+                    ❌ Manquant
                 </button>
 
                 <button
                     onClick={() => updateStatut("TERMINE")}
-                    className="bg-green-600 text-white text-2xl px-10 py-6 rounded hover:scale-105 transition"
+                    className="bg-green-600 hover:bg-green-700 active:bg-green-800 text-white text-xl md:text-3xl
+                             font-bold px-8 py-6 md:px-12 md:py-8 rounded-xl border-3 border-green-800
+                             hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg hover:shadow-xl
+                             touch-manipulation min-h-[80px] md:min-h-[100px]"
                 >
-                    Valider
+                    ✅ Valider
                 </button>
             </div>
         </div>

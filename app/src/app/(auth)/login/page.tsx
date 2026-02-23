@@ -1,12 +1,14 @@
 'use client';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { LoginForm } from "@/features/auth/login-form";
 import {useAuth} from "@/lib/auth";
 import {useEffect} from "react";
 
 const LoginPage = () => {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const {user, loading} = useAuth();
+    const role = searchParams.get('role') || 'preparateur';
 
     useEffect(() => {
         if (loading) return;
@@ -32,7 +34,11 @@ const LoginPage = () => {
 
     return (
         <LoginForm
-            onSuccess={() => window.location.reload()}
+            role={role}
+            onSuccess={() => {
+                // Let the auth state update naturally trigger the redirect
+                // No need for window.location.reload()
+            }}
         />
     )
 }

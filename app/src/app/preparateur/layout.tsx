@@ -11,27 +11,30 @@ export default function PreparateurLayout({
         <PreparateurRoutes>
             <div className="min-h-screen bg-gray-100 dark:bg-gray-700">
 
-                <header className="bg-white dark:bg-gray-600  border-b-2 border-gray-800 px-6 py-4 shadow-sm">
+                <header className="bg-white dark:bg-gray-600 border-b-4 border-gray-800 px-4 md:px-8 py-5 md:py-6 shadow-sm">
                     <div className="max-w-7xl mx-auto flex items-center justify-between">
 
-                        <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 bg-amber-200 dark:bg-amber-800 border-2 border-gray-800 rounded flex items-center justify-center">
-                                <Package />
+                        <div className="flex items-center gap-3 md:gap-5">
+                            <div className="w-14 h-14 md:w-16 md:h-16 bg-amber-200 dark:bg-amber-800 border-3 border-gray-800
+                                          rounded-lg flex items-center justify-center">
+                                <Package className="w-7 h-7 md:w-9 md:h-9" />
                             </div>
-                            <h1 className="text-xl font-bold text-gray-800 dark:text-white">
+                            <h1 className="text-xl md:text-2xl lg:text-3xl font-bold text-gray-800 dark:text-white">
                                 Dashboard préparateur
                             </h1>
                         </div>
 
-                        <div className="w-16 h-16 bg-blue-200 border-2 border-gray-800 rounded-full flex items-center justify-center">
-                            <div className="w-10 h-10 bg-gray-800 rounded-full flex items-center justify-center text-white text-2xl">
-                                <User />
+                        <div className="w-14 h-14 md:w-20 md:h-20 bg-blue-200 border-3 border-gray-800 rounded-full
+                                      flex items-center justify-center">
+                            <div className="w-10 h-10 md:w-14 md:h-14 bg-gray-800 rounded-full flex items-center justify-center
+                                          text-white">
+                                <User className="w-5 h-5 md:w-7 md:h-7" />
                             </div>
                         </div>
                     </div>
                 </header>
 
-                <main className="max-w-7xl mx-auto p-6">
+                <main className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
                     {children}
                 </main>
 

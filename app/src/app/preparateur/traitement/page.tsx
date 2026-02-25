@@ -2,6 +2,8 @@
 import { Package } from "lucide-react";
 import {useEffect, useState} from "react";
 import {LigneSupportDTO} from "@/types/ligne-suppport"
+import {useAuth} from "@/lib/auth";
+
 /**
  * Un traitement de commande c'est un suivi de constitution de support qui contient plusieurs
  * colis et il peut déclarer valide ou manquant et avec une dictée vocale, donc le superviseur attribut un support
@@ -16,16 +18,25 @@ const TraitementPage = () => {
     const [lignes, setLignes] = useState<LigneSupportDTO[]>([]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [supportTermine, setSupportTermine] = useState(false);
+    const [supportId, setSupportId] = useState<number | null>(null);
+    const { user } = useAuth();
 
     useEffect(() => {
         const fetchSupport = async () => {
-            const res = await fetch("/api/support/actif");
+            if (!user?.id) return;
+
+            const res = await fetch(`/api/support/actif?codePreparateur=${user.id}`);
             const data = await res.json();
             setLignes(data);
+
+            // Récupérer l'ID du support depuis la première ligne
+            if (data.length > 0 && data[0].codeSupport) {
+                setSupportId(data[0].codeSupport);
+            }
         };
 
         fetchSupport();
-    }, []);
+    }, [user?.id]);
 
     if (!lignes.length) return (
         <div className="flex items-center justify-center w-full h-full">
@@ -56,7 +67,15 @@ const TraitementPage = () => {
         );
 
         if (allDone) {
-            await fetch("/api/support/terminer", { method: "POST" });
+            // Terminer le support si on a son ID
+            if (supportId) {
+                await fetch("/api/support/terminer", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        codeSupportId: supportId
+                    })
+                });
+            }
             setSupportTermine(true);
             return;
         }

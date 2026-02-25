@@ -133,6 +133,7 @@ export const commande = pgTable(
             .notNull()
             .references(() => client.codeClient),
         codeQuai: integer("code_quai").references(() => quai.codeQuai),
+        codePreparateur: integer("code_preparateur").references(() => utilisateur.id),
         statut: varchar("statut", {length: 20}).notNull().default("EN_COURS"),
         dateCreation: timestamp("date_creation").defaultNow().notNull(),
         datePreparation: timestamp("date_preparation"),
@@ -142,6 +143,7 @@ export const commande = pgTable(
     (t) => ({
         idxCommandeClient: index("idx_commande_client").on(t.codeClient),
         idxCommandeDate: index("idx_commande_date").on(t.dateCreation),
+        idxCommandePreparateur: index("idx_commande_preparateur").on(t.codePreparateur),
     }),
 );
 
@@ -228,6 +230,7 @@ export const historiquePreparation = pgTable(
 
 export const utilisateurRelations = relations(utilisateur, ({ one, many }) => ({
     supports: many(support),
+    commandes: many(commande),
     historiques: many(historiquePreparation),
 }));
 
@@ -262,6 +265,10 @@ export const commandeRelations = relations(commande, ({ one, many }) => ({
     quai: one(quai, {
         fields: [commande.codeQuai],
         references: [quai.codeQuai],
+    }),
+    preparateur: one(utilisateur, {
+        fields: [commande.codePreparateur],
+        references: [utilisateur.id],
     }),
     supports: many(support),
 }));

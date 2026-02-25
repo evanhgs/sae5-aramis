@@ -119,3 +119,47 @@ export async function PUT(req: Request) {
 
   return Response.json({ success: true });
 }
+
+// PATCH - Terminer un support (passer toutes les lignes à terminé)
+export async function PATCH(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { codeSupportId } = body;
+
+    if (!codeSupportId) {
+      return NextResponse.json(
+        { error: "codeSupportId est requis" },
+        { status: 400 }
+      );
+    }
+
+    // Mettre à jour le support à TERMINE
+    const updated = await db
+      .update(support)
+      .set({
+        statut: "TERMINE",
+        dateFinPreparation: new Date(),
+      })
+      .where(eq(support.codeSupport, codeSupportId))
+      .returning();
+
+    if (updated.length === 0) {
+      return NextResponse.json(
+        { error: "Support non trouvé" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      support: updated[0],
+    });
+  } catch (error) {
+    console.error("Erreur lors de la terminaison du support:", error);
+    return NextResponse.json(
+      { error: "Erreur serveur" },
+      { status: 500 }
+    );
+  }
+}
+

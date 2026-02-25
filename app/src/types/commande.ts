@@ -3,6 +3,7 @@ export interface Commande {
     numeroCommande: string;
     codeClient: string;
     codeQuai?: number;
+    codePreparateur?: number;
     statut: "EN_ATTENTE" | "EN_COURS" | "TERMINE" | "EXPEDIE";
     dateCreation: Date;
     datePreparation?: Date;

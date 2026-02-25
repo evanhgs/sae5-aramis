@@ -1,5 +1,5 @@
 {
-  "id": "3e7b887d-1749-4d27-8daf-f12b1514d801",
+  "id": "1e2dcce1-7267-419f-83ce-98c008d612d5",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -25,13 +25,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "actif": {
-          "name": "actif",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
         }
       },
       "indexes": {},
@@ -70,11 +63,18 @@
           "primaryKey": false,
           "notNull": false
         },
-        "code_statut": {
-          "name": "code_statut",
+        "code_preparateur": {
+          "name": "code_preparateur",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "statut": {
+          "name": "statut",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'EN_COURS'"
         },
         "date_creation": {
           "name": "date_creation",
@@ -118,11 +118,11 @@
           "method": "btree",
           "with": {}
         },
-        "idx_commande_statut": {
-          "name": "idx_commande_statut",
+        "idx_commande_date": {
+          "name": "idx_commande_date",
           "columns": [
             {
-              "expression": "code_statut",
+              "expression": "date_creation",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -133,11 +133,11 @@
           "method": "btree",
           "with": {}
         },
-        "idx_commande_date": {
-          "name": "idx_commande_date",
+        "idx_commande_preparateur": {
+          "name": "idx_commande_preparateur",
           "columns": [
             {
-              "expression": "date_creation",
+              "expression": "code_preparateur",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -176,15 +176,15 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "commande_code_statut_statut_commande_code_statut_fk": {
-          "name": "commande_code_statut_statut_commande_code_statut_fk",
+        "commande_code_preparateur_utilisateur_id_fk": {
+          "name": "commande_code_preparateur_utilisateur_id_fk",
           "tableFrom": "commande",
-          "tableTo": "statut_commande",
+          "tableTo": "utilisateur",
           "columnsFrom": [
-            "code_statut"
+            "code_preparateur"
           ],
           "columnsTo": [
-            "code_statut"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -402,15 +402,15 @@
         }
       },
       "foreignKeys": {
-        "historique_preparation_code_preparateur_utilisateur_code_utilisateur_fk": {
-          "name": "historique_preparation_code_preparateur_utilisateur_code_utilisateur_fk",
+        "historique_preparation_code_preparateur_utilisateur_id_fk": {
+          "name": "historique_preparation_code_preparateur_utilisateur_id_fk",
           "tableFrom": "historique_preparation",
           "tableTo": "utilisateur",
           "columnsFrom": [
             "code_preparateur"
           ],
           "columnsTo": [
-            "code_utilisateur"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -755,13 +755,6 @@
           "type": "varchar(50)",
           "primaryKey": false,
           "notNull": false
-        },
-        "actif": {
-          "name": "actif",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
         }
       },
       "indexes": {},
@@ -773,78 +766,6 @@
           "nullsNotDistinct": false,
           "columns": [
             "numero_quai"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.role": {
-      "name": "role",
-      "schema": "",
-      "columns": {
-        "code_role": {
-          "name": "code_role",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "designation": {
-          "name": "designation",
-          "type": "varchar(50)",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "role_designation_unique": {
-          "name": "role_designation_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "designation"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.statut_commande": {
-      "name": "statut_commande",
-      "schema": "",
-      "columns": {
-        "code_statut": {
-          "name": "code_statut",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "designation": {
-          "name": "designation",
-          "type": "varchar(50)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ordre_affichage": {
-          "name": "ordre_affichage",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "statut_commande_designation_unique": {
-          "name": "statut_commande_designation_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "designation"
           ]
         }
       },
@@ -870,12 +791,6 @@
         },
         "code_commande": {
           "name": "code_commande",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "code_type_contenant": {
-          "name": "code_type_contenant",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
@@ -981,28 +896,15 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "support_code_type_contenant_type_contenant_code_type_contenant_fk": {
-          "name": "support_code_type_contenant_type_contenant_code_type_contenant_fk",
-          "tableFrom": "support",
-          "tableTo": "type_contenant",
-          "columnsFrom": [
-            "code_type_contenant"
-          ],
-          "columnsTo": [
-            "code_type_contenant"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "support_code_preparateur_utilisateur_code_utilisateur_fk": {
-          "name": "support_code_preparateur_utilisateur_code_utilisateur_fk",
+        "support_code_preparateur_utilisateur_id_fk": {
+          "name": "support_code_preparateur_utilisateur_id_fk",
           "tableFrom": "support",
           "tableTo": "utilisateur",
           "columnsFrom": [
             "code_preparateur"
           ],
           "columnsTo": [
-            "code_utilisateur"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -1022,85 +924,28 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.type_contenant": {
-      "name": "type_contenant",
-      "schema": "",
-      "columns": {
-        "code_type_contenant": {
-          "name": "code_type_contenant",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "code": {
-          "name": "code",
-          "type": "varchar(10)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "designation": {
-          "name": "designation",
-          "type": "varchar(50)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "largeur_cm": {
-          "name": "largeur_cm",
-          "type": "numeric(6, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "longueur_cm": {
-          "name": "longueur_cm",
-          "type": "numeric(6, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "capacite_max_kg": {
-          "name": "capacite_max_kg",
-          "type": "numeric(8, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "actif": {
-          "name": "actif",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "type_contenant_code_unique": {
-          "name": "type_contenant_code_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.utilisateur": {
       "name": "utilisateur",
       "schema": "",
       "columns": {
-        "code_utilisateur": {
-          "name": "code_utilisateur",
+        "id": {
+          "name": "id",
           "type": "serial",
           "primaryKey": true,
           "notNull": true
         },
-        "code_role": {
-          "name": "code_role",
-          "type": "integer",
+        "code_preparateur": {
+          "name": "code_preparateur",
+          "type": "char(3)",
           "primaryKey": false,
           "notNull": true
+        },
+        "role_utilisateur": {
+          "name": "role_utilisateur",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'PREPARATEUR'"
         },
         "nom": {
           "name": "nom",
@@ -1112,11 +957,11 @@
           "name": "prenom",
           "type": "varchar(100)",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "code_preparateur": {
-          "name": "code_preparateur",
-          "type": "char(3)",
+        "password": {
+          "name": "password",
+          "type": "varchar(60)",
           "primaryKey": false,
           "notNull": false
         },
@@ -1136,23 +981,17 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "utilisateur_code_role_role_code_role_fk": {
-          "name": "utilisateur_code_role_role_code_role_fk",
-          "tableFrom": "utilisateur",
-          "tableTo": "role",
-          "columnsFrom": [
-            "code_role"
-          ],
-          "columnsTo": [
-            "code_role"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "utilisateur_code_preparateur_unique": {
+          "name": "utilisateur_code_preparateur_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "code_preparateur"
+          ]
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

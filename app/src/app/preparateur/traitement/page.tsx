@@ -41,7 +41,7 @@ const TraitementPage = () => {
     if (!lignes.length) return (
         <div className="flex items-center justify-center w-full h-full">
             <p className="text-2xl md:text-3xl font-semibold text-gray-600 dark:text-gray-300">
-                Chargement...
+                Aucun colis a récupérer pour le moment, veuillez patienter.
             </p>
         </div>
     );
@@ -91,7 +91,7 @@ const TraitementPage = () => {
             <div className="p-8 md:p-12 text-center bg-white dark:bg-gray-800 border-4 border-gray-800 rounded-2xl
                           shadow-lg w-full">
                 <h1 className="text-4xl md:text-5xl font-bold text-green-600 dark:text-green-400">
-                    ✅ Support terminé
+                    Support terminé
                 </h1>
             </div>
         );
@@ -126,7 +126,7 @@ const TraitementPage = () => {
                              hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg hover:shadow-xl
                              touch-manipulation min-h-[80px] md:min-h-[100px]"
                 >
-                    ❌ Manquant
+                    Manquant
                 </button>
 
                 <button
@@ -136,7 +136,7 @@ const TraitementPage = () => {
                              hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg hover:shadow-xl
                              touch-manipulation min-h-[80px] md:min-h-[100px]"
                 >
-                    ✅ Valider
+                    Valider
                 </button>
             </div>
         </div>

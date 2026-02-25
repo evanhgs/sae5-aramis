@@ -36,8 +36,7 @@ const LoginPage = () => {
         <LoginForm
             role={role}
             onSuccess={() => {
-                // Let the auth state update naturally trigger the redirect
-                // No need for window.location.reload()
+                window.location.reload();
             }}
         />
     )

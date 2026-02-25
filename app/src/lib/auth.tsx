@@ -54,16 +54,26 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     // login et set l'auth dans l'app
     const loginSuperviseur = async (codePreparateur: string, password: string) => {
         const response = await axios.post('/api/login/superviseur', { codePreparateur, password })
-        const { token, user } = response.data
+        const { token } = response.data
         localStorage.setItem('token', token)
-        setUser(user);
+        
+        // On récupère l'utilisateur complet après avoir stocké le token
+        const meRes = await axios.get("/api/me", {
+            headers: { Authorization: `Bearer ${token}` }
+        })
+        setUser(meRes.data);
     }
 
     const loginPreparateur = async (codePreparateur: string) => {
         const response = await axios.post('/api/login/preparateur', { codePreparateur })
-        const {token, user} = response.data
+        const {token} = response.data
         localStorage.setItem('token', token)
-        setUser(user);
+        
+        // On récupère l'utilisateur complet après avoir stocké le token
+        const meRes = await axios.get("/api/me", {
+            headers: { Authorization: `Bearer ${token}` }
+        })
+        setUser(meRes.data);
     }
 
     const logout = () => {

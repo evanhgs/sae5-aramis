@@ -1,17 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {support, commande, utilisateur, ligneSupport} from "@/db/schema";
-import {eq, sql} from "drizzle-orm";
+import {and, eq, sql} from "drizzle-orm";
 import { SupportRequest } from "@/types/support";
 
 // GET - Récupérer tous les supports (avec jointures)
 // Option: ?code_support=123 pour en récupérer un seul
+// Option: ?codePreparateur=1&statut=TERMINE pour l'historique
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const codeSupport = searchParams.get("code_support");
+    const codePreparateur = searchParams.get("codePreparateur");
+    const statut = searchParams.get("statut");
 
-    const baseQuery = db
+    let baseQuery = db
       .select()
       .from(support)
       .leftJoin(commande, eq(support.codeCommande, commande.codeCommande))
@@ -37,6 +40,26 @@ export async function GET(request: NextRequest) {
       };
 
       return NextResponse.json(payload);
+    }
+
+    if (codePreparateur) {
+      const preparateurId = parseInt(codePreparateur);
+      if (isNaN(preparateurId)) {
+        return NextResponse.json({ error: "codePreparateur invalide" }, { status: 400 });
+      }
+
+      const conditions = [eq(support.codePreparateur, preparateurId)];
+      if (statut) {
+          conditions.push(eq(support.statut, statut as any));
+      }
+
+      const result = await baseQuery.where(and(...conditions));
+      const supports = result.map((row) => ({
+        ...row.support,
+        commande: row.commande,
+        preparateur: row.utilisateur,
+      }));
+      return NextResponse.json(supports);
     }
 
     const result = await baseQuery;

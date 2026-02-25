@@ -1,0 +1,1 @@
+ALTER TABLE "utilisateur" ALTER COLUMN "password" DROP NOT NULL;

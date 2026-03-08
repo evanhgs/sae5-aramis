@@ -51,7 +51,8 @@ export function SupportViewer3D({
       const { OrbitControls } = await import(
         "three/examples/jsm/controls/OrbitControls.js"
       );
-      if (!mounted) return;
+      if (!mounted || !mountRef.current) return;
+      const container = mountRef.current;
 
       const contenant = CONTENANTS[typeContenant];
 
@@ -70,8 +71,8 @@ export function SupportViewer3D({
 
       const packed = packColis(colisData, contenant);
 
-      const w = el.clientWidth || 400;
-      const h = el.clientHeight || 400;
+      const w = container.clientWidth || 400;
+      const h = container.clientHeight || 400;
 
       // Scene
       const scene = new THREE.Scene();
@@ -90,7 +91,7 @@ export function SupportViewer3D({
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.shadowMap.enabled = true;
       rendererDom = renderer.domElement;
-      el.appendChild(rendererDom);
+      container.appendChild(rendererDom);
 
       // Lights
       const ambient = new THREE.AmbientLight(0xffffff, 0.6);
@@ -184,13 +185,13 @@ export function SupportViewer3D({
       // Resize observer
       const resizeObserver = new ResizeObserver(() => {
         if (!mounted) return;
-        const newW = el.clientWidth;
-        const newH = el.clientHeight;
+        const newW = container.clientWidth;
+        const newH = container.clientHeight;
         camera.aspect = newW / newH;
         camera.updateProjectionMatrix();
         renderer.setSize(newW, newH);
       });
-      resizeObserver.observe(el);
+      resizeObserver.observe(container);
 
       // Animation loop
       function animate() {
@@ -206,8 +207,8 @@ export function SupportViewer3D({
         resizeObserver.disconnect();
         controls.dispose();
         renderer.dispose();
-        if (rendererDom && el.contains(rendererDom)) {
-          el.removeChild(rendererDom);
+        if (rendererDom && container.contains(rendererDom)) {
+          container.removeChild(rendererDom);
         }
       };
     }

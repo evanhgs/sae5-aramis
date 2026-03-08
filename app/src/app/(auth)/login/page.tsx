@@ -1,13 +1,14 @@
 'use client';
+import { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { LoginForm } from "@/features/auth/login-form";
-import {useAuth} from "@/lib/auth";
-import {useEffect} from "react";
+import { useAuth } from "@/lib/auth";
+import { useEffect } from "react";
 
-const LoginPage = () => {
+function LoginContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const {user, loading} = useAuth();
+    const { user, loading } = useAuth();
     const role = searchParams.get('role') || 'preparateur';
 
     useEffect(() => {
@@ -39,7 +40,13 @@ const LoginPage = () => {
                 window.location.reload();
             }}
         />
-    )
+    );
 }
 
-export default LoginPage;
+export default function LoginPage() {
+    return (
+        <Suspense>
+            <LoginContent />
+        </Suspense>
+    );
+}

@@ -4,6 +4,38 @@
  * Gracefully degrades when unavailable.
  */
 
+// Web Speech API types (not in standard TypeScript lib.dom.d.ts)
+interface SpeechRecognitionResultItem {
+  transcript: string;
+  confidence: number;
+}
+interface SpeechRecognitionResult {
+  isFinal: boolean;
+  length: number;
+  [index: number]: SpeechRecognitionResultItem;
+}
+interface SpeechRecognitionResultList {
+  length: number;
+  [index: number]: SpeechRecognitionResult;
+}
+interface SpeechRecognitionEvent extends Event {
+  results: SpeechRecognitionResultList;
+}
+interface SpeechRecognitionErrorEvent extends Event {
+  error: string;
+}
+interface SpeechRecognition extends EventTarget {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionEvent) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+}
+type SRConstructor = new () => SpeechRecognition;
+
 // ============================================================
 // TTS — Text-to-Speech
 // ============================================================
@@ -74,10 +106,8 @@ export function startVoiceRecognition(
   if (typeof window === "undefined") return null;
 
   const SR =
-    (window as Window & { SpeechRecognition?: typeof SpeechRecognition })
-      .SpeechRecognition ??
-    (window as Window & { webkitSpeechRecognition?: typeof SpeechRecognition })
-      .webkitSpeechRecognition;
+    (window as Window & { SpeechRecognition?: SRConstructor }).SpeechRecognition ??
+    (window as Window & { webkitSpeechRecognition?: SRConstructor }).webkitSpeechRecognition;
 
   if (!SR) return null;
 

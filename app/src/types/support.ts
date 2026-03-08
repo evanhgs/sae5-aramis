@@ -3,6 +3,7 @@ export interface SupportRequest {
     numeroSupport: string;
     codeCommande: number;
     codePreparateur?: number | null;
+    typeContenant?: "PALETTE" | "COMBI";
     statut: "EN_ATTENTE" | "EN_COURS" | "TERMINE" | "EXPEDIE";
     ordreCircuit?: number | null;
     dateCreation: Date;

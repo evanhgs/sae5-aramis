@@ -25,6 +25,8 @@ export const supportStatutEnum = pgEnum("support_statut", [
     "EXPEDIE",
 ]);
 
+export const typeContenantEnum = pgEnum("type_contenant", ["PALETTE", "COMBI"]);
+
 export const ligneSupportStatutEnum = pgEnum("ligne_support_statut", [
     "A_PRELEVER",
     "EN_COURS",
@@ -157,6 +159,7 @@ export const support = pgTable(
             .notNull()
             .references(() => commande.codeCommande),
         codePreparateur: integer("code_preparateur").references(() => utilisateur.id),
+        typeContenant: typeContenantEnum("type_contenant").default("PALETTE").notNull(),
         statut: supportStatutEnum("statut").default("EN_ATTENTE").notNull(),
         ordreCircuit: integer("ordre_circuit"),
         dateCreation: timestamp("date_creation").defaultNow().notNull(),
@@ -187,6 +190,7 @@ export const ligneSupport = pgTable(
         positionX: decimal("position_x", { precision: 6, scale: 2 }),
         positionY: decimal("position_y", { precision: 6, scale: 2 }),
         positionZ: decimal("position_z", { precision: 6, scale: 2 }),
+        quantiteManquante: integer("quantite_manquante"),
         statut: ligneSupportStatutEnum("statut").default("A_PRELEVER").notNull(),
         datePrelevement: timestamp("date_prelevement"),
     },
@@ -335,6 +339,11 @@ export type NewCommande = typeof commande.$inferInsert;
 
 export type Support = typeof support.$inferSelect;
 export type NewSupport = typeof support.$inferInsert;
+
+export const CONTENANTS = {
+    PALETTE: { largeurCm: 80, longueurCm: 120 },
+    COMBI: { largeurCm: 71.5, longueurCm: 76 },
+} as const;
 
 export type LigneSupport = typeof ligneSupport.$inferSelect;
 export type NewLigneSupport = typeof ligneSupport.$inferInsert;

@@ -1,13 +1,20 @@
 export type LigneSupportDTO = {
-    id: number;
-    codeProduit: string;
-    designation: string;
-    quantitePrevue: number;
-    statut: "A_PRELEVER" | "TERMINE" | "MANQUANT";
-    position: {
-        zone: string;
-        allee: string;
-        emplacement: string;
-        niveau: string;
-    };
+  id: number;
+  codeSupport: number;
+  codeProduit: string;
+  designation: string;
+  quantitePrevue: number;
+  quantitePreparee: number;
+  quantiteManquante: number | null;
+  hauteurCm: string; // decimal comes as string from PostgreSQL
+  longueurCm: string;
+  largeurCm: string;
+  statut: "A_PRELEVER" | "EN_COURS" | "TERMINE" | "MANQUANT";
+  typeContenant: "PALETTE" | "COMBI";
+  position: {
+    zone: string;
+    allee: number;
+    emplacement: number;
+    niveau: string;
+  };
 };

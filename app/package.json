@@ -12,12 +12,15 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
+    "db:seed": "tsx --env-file .env src/db/seed.ts",
+    "db:add-supports": "tsx --env-file .env src/db/add-supports.ts",
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:run": "vitest run"
   },
   "dependencies": {
     "@types/bcrypt": "^6.0.0",
+    "@types/three": "^0.183.1",
     "axios": "1.13.5",
     "bcrypt": "^6.0.0",
     "dotenv": "^17.2.3",
@@ -28,6 +31,7 @@
     "pg": "^8.18.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "three": "^0.183.2",
     "zod": "^4.3.6"
   },
   "devDependencies": {

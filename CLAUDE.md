@@ -619,3 +619,56 @@ Classes couleurs Tailwind par action :
 | Manquant | `bg-cyan-400 hover:bg-cyan-500 text-black` |
 | Colis actuel | `bg-orange-500 text-white` |
 | Navigation/Adresse | `bg-blue-600 text-white` |
+
+---
+
+## 14. VOCALIZATION — TTS + STT
+
+Fichier : `app/src/features/vocal/recognition.ts`
+
+### TTS
+- `speakLigne(zone, allee, emplacement, niveau, quantite)` → annule l'utterance précédente, parle en `fr-FR` à `rate=0.9`
+- `speakMessage(message)` → message libre (ex: "Support terminé. Bien joué !")
+- Déclenché automatiquement dans `TraitementPage` via `useEffect([currentIndex, lignes])`
+
+### STT
+- `startVoiceRecognition({ onValider, onManquant, onRetour })` → retourne cleanup ou null si indisponible
+- `continuous = true`, `lang = "fr-FR"`, `interimResults = false`
+- Mots-clés : valider/validé/ok/oui/suivant → onValider ; manquant/absent/manque → onManquant ; retour/précédent/annuler → onRetour
+- `onend` auto-restart pour Android/mobile
+- `isSpeechRecognitionAvailable()` → détection avant d'afficher l'indicateur micro
+
+### Indicateur UI
+- Micro vert + point pulsant si STT actif
+- Micro barré (`MicOff`) si STT non disponible
+
+---
+
+## 15. VISUALISATION 3D — ÉCRAN DE FIN DE SUPPORT
+
+### Déclenchement
+Quand `supportTermine === true` dans `TraitementPage`, à la place du simple message texte.
+
+### Fichiers
+- `app/src/features/packing/binPack.ts` — algorithme shelf (tri par volume, couche par couche)
+- `app/src/features/packing/SupportViewer3D.tsx` — composant Three.js vanilla SSR-safe
+
+### Schema
+`app/src/db/schema.ts` — `typeContenantEnum` + champ `typeContenant` dans `support` :
+- `PALETTE` → 80×120 cm
+- `COMBI` → 71.5×76 cm
+
+### Couleurs 3D
+| Statut | Couleur |
+|--------|---------|
+| TERMINE | `0xd4b896` beige |
+| MANQUANT | `0xef4444` rouge semi-transparent (opacity 0.4) |
+| Colis actuel (`currentLigneId`) | `0xf97316` orange |
+| Base palette | `0x8b7355` marron bois |
+
+### API modifiée
+`/api/support/actif` retourne maintenant : `hauteurCm`, `longueurCm`, `largeurCm`, `typeContenant` en plus des champs existants, et trie par `ordrePrelevement ASC`.
+
+### Intégration TraitementPage
+- Pendant le parcours : `SupportViewer3D` peut remplacer le panneau droit (AideColisPage)
+- Fin de support : plein écran avec récap validés/manquants + bouton "Nouveau support"

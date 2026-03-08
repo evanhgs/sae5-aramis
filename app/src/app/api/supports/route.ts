@@ -62,6 +62,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(supports);
     }
 
+    // Filter by statut only (no specific preparateur) — used for team stats
+    if (statut) {
+      const result = await baseQuery.where(eq(support.statut, statut as any));
+      return NextResponse.json(
+        result.map((row) => ({ ...row.support, commande: row.commande, preparateur: row.utilisateur })),
+      );
+    }
+
     const result = await baseQuery;
 
     const supports = result.map((row) => ({

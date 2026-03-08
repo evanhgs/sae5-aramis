@@ -10,6 +10,7 @@ export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const codeUtilisateur = searchParams.get("code_utilisateur");
+    const roleFilter = searchParams.get("roleUtilisateur");
 
     if (codeUtilisateur) {
       // Récupérer un utilisateur spécifique avec son rôle
@@ -28,10 +29,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(result[0]);
     }
 
-    // Récupérer tous les utilisateurs avec leurs rôles
+    // Récupérer tous les utilisateurs (avec filtre optionnel par rôle)
     const result = await db
       .select()
-      .from(utilisateur);
+      .from(utilisateur)
+      .where(roleFilter ? eq(utilisateur.roleUtilisateur, roleFilter) : undefined);
 
     return NextResponse.json(result);
   } catch (error) {

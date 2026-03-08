@@ -108,7 +108,7 @@ export default function UsersPage() {
   const handleDelete = async () => {
     if (!deleteUser) return;
     setSaving(true);
-    await fetch(`/api/users/${deleteUser.id}`, { method: "DELETE", headers: getHeaders() });
+    await fetch(`/api/users/${deleteUser.codePreparateur}`, { method: "DELETE", headers: getHeaders() });
     setDeleteUser(null);
     setSaving(false);
     fetchUsers();

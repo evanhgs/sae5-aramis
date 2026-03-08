@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { ligneSupport, support, utilisateur } from "@/db/schema";
-import { eq, gte } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 
 export async function GET() {
   const todayStart = new Date();
@@ -13,8 +13,7 @@ export async function GET() {
     db
       .select({ codeSupport: ligneSupport.codeSupport })
       .from(ligneSupport)
-      .where(eq(ligneSupport.statut, "TERMINE"))
-      .where(gte(ligneSupport.datePrelevement, todayStart)),
+      .where(and(eq(ligneSupport.statut, "TERMINE"), gte(ligneSupport.datePrelevement, todayStart))),
   ]);
 
   const stats = preps.map((prep) => {

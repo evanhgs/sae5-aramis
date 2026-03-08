@@ -3,19 +3,16 @@ import { db } from "@/lib/db";
 import { utilisateur } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
-// GET - Récupérer un utilisateur par son code préparateur
+// GET /api/users/[codePrepa] — fetch user by 3-char codePreparateur
 export async function GET(
   _request: NextRequest,
-  { params }: { params: Promise<{ codePrepa: string }> }
+  { params }: { params: Promise<{ codePrepa: string }> },
 ) {
   try {
     const { codePrepa } = await params;
 
-    if (codePrepa === undefined || codePrepa === null || codePrepa.length !== 3) {
-      return NextResponse.json(
-        { error: "ID invalide" },
-        { status: 400 }
-      );
+    if (!codePrepa || codePrepa.length !== 3) {
+      return NextResponse.json({ error: "ID invalide" }, { status: 400 });
     }
 
     const result = await db
@@ -25,145 +22,92 @@ export async function GET(
       .limit(1);
 
     if (result.length === 0) {
-      return NextResponse.json(
-        { error: "Utilisateur non trouvé" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Utilisateur non trouvé" }, { status: 404 });
     }
 
-    return NextResponse.json(result);
+    return NextResponse.json(result[0]);
   } catch (error) {
     console.error("Erreur lors de la récupération de l'utilisateur:", error);
-    return NextResponse.json(
-      { error: "Erreur serveur" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }
 }
 
-// PUT - Mettre à jour un utilisateur
+// PUT /api/users/[codePrepa] — update user by 3-char codePreparateur
 export async function PUT(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ codePrepa: string }> },
 ) {
   try {
-    const { id } = await params;
-    const codeUtilisateur = parseInt(id);
+    const { codePrepa } = await params;
 
-    if (isNaN(codeUtilisateur)) {
-      return NextResponse.json(
-        { error: "ID invalide" },
-        { status: 400 }
-      );
+    if (!codePrepa || codePrepa.length !== 3) {
+      return NextResponse.json({ error: "ID invalide" }, { status: 400 });
     }
 
     const body = await request.json();
-    const { codeRole, nom, prenom, codePreparateur, actif } = body;
+    const { nom, prenom, roleUtilisateur, actif } = body;
 
-    // Validation et nettoyage du code_preparateur si fourni
-    let cleanedCodePreparateur: string | null | undefined = undefined;
-    if (codePreparateur !== undefined) {
-      if (codePreparateur === null || codePreparateur === "") {
-        cleanedCodePreparateur = null;
-      } else {
-        const codeStr = String(codePreparateur).trim();
-        if (codeStr === "") {
-          cleanedCodePreparateur = null;
-        } else {
-          if (!/^[0-9]{3}$/.test(codeStr)) {
-            return NextResponse.json(
-              { error: "codePreparateur doit être un code à 3 chiffres" },
-              { status: 400 }
-            );
-          }
-          cleanedCodePreparateur = codeStr;
-        }
-      }
-    }
-
-    // Vérifier que l'utilisateur existe
-    const existingUserResult = await db
+    // Verify user exists
+    const existing = await db
       .select()
       .from(utilisateur)
-      .where(eq(utilisateur.id, codeUtilisateur))
+      .where(eq(utilisateur.codePreparateur, codePrepa))
       .limit(1);
 
-    if (existingUserResult.length === 0) {
-      return NextResponse.json(
-        { error: "Utilisateur non trouvé" },
-        { status: 404 }
-      );
+    if (existing.length === 0) {
+      return NextResponse.json({ error: "Utilisateur non trouvé" }, { status: 404 });
     }
 
-    // Construire l'objet de mise à jour avec seulement les champs fournis
-    const updateData: any = {};
-    if (codeRole !== undefined) updateData.codeRole = codeRole;
+    const updateData: Record<string, unknown> = {};
     if (nom !== undefined) updateData.nom = nom;
     if (prenom !== undefined) updateData.prenom = prenom;
-    if (cleanedCodePreparateur !== undefined) updateData.codePreparateur = cleanedCodePreparateur;
+    if (roleUtilisateur !== undefined) updateData.roleUtilisateur = roleUtilisateur;
     if (actif !== undefined) updateData.actif = actif;
 
-    const updatedUser = await db
+    if (Object.keys(updateData).length === 0) {
+      return NextResponse.json(existing[0]);
+    }
+
+    const [updated] = await db
       .update(utilisateur)
       .set(updateData)
-      .where(eq(utilisateur.id, codeUtilisateur))
+      .where(eq(utilisateur.codePreparateur, codePrepa))
       .returning();
 
-    return NextResponse.json(updatedUser[0]);
-  } catch (error: any) {
+    return NextResponse.json(updated);
+  } catch (error) {
     console.error("Erreur lors de la mise à jour de l'utilisateur:", error);
-
-    return NextResponse.json(
-      { error: "Erreur serveur" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }
 }
 
-// DELETE - Supprimer un utilisateur
+// DELETE /api/users/[codePrepa] — delete user by 3-char codePreparateur
 export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  _request: NextRequest,
+  { params }: { params: Promise<{ codePrepa: string }> },
 ) {
   try {
-    const { id } = await params;
-    const codeUtilisateur = parseInt(id);
+    const { codePrepa } = await params;
 
-    if (isNaN(codeUtilisateur)) {
-      return NextResponse.json(
-        { error: "ID invalide" },
-        { status: 400 }
-      );
+    if (!codePrepa || codePrepa.length !== 3) {
+      return NextResponse.json({ error: "ID invalide" }, { status: 400 });
     }
 
-    // Vérifier que l'utilisateur existe
-    const existingUserResult = await db
+    const existing = await db
       .select()
       .from(utilisateur)
-      .where(eq(utilisateur.id, codeUtilisateur))
+      .where(eq(utilisateur.codePreparateur, codePrepa))
       .limit(1);
 
-    if (existingUserResult.length === 0) {
-      return NextResponse.json(
-        { error: "Utilisateur non trouvé" },
-        { status: 404 }
-      );
+    if (existing.length === 0) {
+      return NextResponse.json({ error: "Utilisateur non trouvé" }, { status: 404 });
     }
 
-    await db
-      .delete(utilisateur)
-      .where(eq(utilisateur.id, codeUtilisateur));
+    await db.delete(utilisateur).where(eq(utilisateur.codePreparateur, codePrepa));
 
-    return NextResponse.json(
-      { message: "Utilisateur supprimé avec succès" },
-      { status: 200 }
-    );
-  } catch (error: any) {
+    return NextResponse.json({ message: "Utilisateur supprimé avec succès" });
+  } catch (error) {
     console.error("Erreur lors de la suppression de l'utilisateur:", error);
-
-    return NextResponse.json(
-      { error: "Erreur serveur" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }
 }

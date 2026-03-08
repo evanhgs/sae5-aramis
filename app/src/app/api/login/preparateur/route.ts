@@ -21,6 +21,9 @@ export async function POST(request: NextRequest) {
             .where(eq(utilisateur.codePreparateur, codePreparateur))
             .limit(1);
 
+        if (!user) {
+            return NextResponse.json({ error: "Code préparateur invalide" }, { status: 401 });
+        }
 
         if (!user.actif) {
             return NextResponse.json({ error: "Compte désactivé" }, { status: 403 });

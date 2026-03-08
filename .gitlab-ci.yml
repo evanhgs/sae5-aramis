@@ -1,0 +1,94 @@
+stages:
+  - test
+  - deploy
+
+# ─── Variables partagées ──────────────────────────────────────────────────────
+# Les variables VERCEL_* et les variables DB de prod doivent être définies dans
+# GitLab → Settings → CI/CD → Variables (protégées + masquées).
+#
+# Variables à configurer dans GitLab :
+#   VERCEL_TOKEN        → Vercel dashboard > Settings > Tokens
+#   VERCEL_ORG_ID       → .vercel/project.json après `vercel link`
+#   VERCEL_PROJECT_ID   → .vercel/project.json après `vercel link`
+
+variables:
+  # Base de données de test (service PostgreSQL interne au CI)
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_USER: aramis_user
+  POSTGRES_PASSWORD: aramis_ci_password
+  POSTGRES_DB: aramis_test_db        # créée automatiquement par le service
+  JWT_SECRET: ci-jwt-secret-not-used-in-prod
+  NODE_VERSION: "20"
+
+# ─── Stage test ───────────────────────────────────────────────────────────────
+test:
+  stage: test
+  image: node:20-alpine
+
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+      variables:
+        POSTGRES_DB: aramis_test_db
+        POSTGRES_USER: aramis_user
+        POSTGRES_PASSWORD: aramis_ci_password
+
+  before_script:
+    - cd app
+    - npm ci --prefer-offline
+
+  script:
+    - npm run test:run
+
+  coverage:
+    # Affiche le coverage dans la MR si vitest est configuré avec coverage
+    # sinon commenter cette section
+    report_regex: 'All files[^|]*\|[^|]*\s+([\d\.]+)'
+
+  rules:
+    # Toujours lancer les tests : sur chaque push de branche + chaque MR
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'
+
+  cache:
+    key:
+      files:
+        - app/package-lock.json
+    paths:
+      - app/node_modules/
+    policy: pull-push
+
+# ─── Stage deploy (production) ────────────────────────────────────────────────
+deploy_production:
+  stage: deploy
+  image: node:20-alpine
+
+  before_script:
+    - cd app
+    - npm install -g vercel --quiet
+
+  script:
+    # Déploie sur Vercel en production.
+    # VERCEL_ORG_ID et VERCEL_PROJECT_ID identifient le projet sans `vercel link`.
+    - vercel deploy --prod --yes --token=$VERCEL_TOKEN
+
+  environment:
+    name: production
+    url: https://$CI_PROJECT_NAME.vercel.app   # adapter à l'URL réelle
+
+  rules:
+    # Déployer uniquement sur la branche main, après que les tests aient passé
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+  needs:
+    - job: test
+      artifacts: false
+
+  cache:
+    key:
+      files:
+        - app/package-lock.json
+    paths:
+      - app/node_modules/
+    policy: pull

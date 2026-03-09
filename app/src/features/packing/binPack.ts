@@ -103,6 +103,55 @@ function regionMax(
   return R;
 }
 
+// ─── Stability check ──────────────────────────────────────────────────────────
+
+/**
+ * Minimum fraction of the box footprint that must rest on a surface.
+ * A box with less than this ratio supported is considered unstable (floating).
+ * 0.60 → at most 40 % of the base can be in the air.
+ */
+const MIN_SUPPORT_RATIO = 0.60;
+const EPS = 1e-6;
+
+/**
+ * Returns true if at least MIN_SUPPORT_RATIO of the cells in footprint
+ * [x, x+wi) × [z, z+di) are at height y (i.e. they physically support the box).
+ *
+ * y === 0 means the palette floor — always fully supported.
+ *
+ * Uses early exit in both directions:
+ *   - stops as soon as enough supported cells are found (→ true)
+ *   - stops as soon as the remaining cells can no longer make up the minimum (→ false)
+ */
+function isSupportedEnough(
+  hm: Float32Array,
+  W: number,
+  x: number,
+  z: number,
+  wi: number,
+  di: number,
+  y: number,
+): boolean {
+  if (y < EPS) return true; // floor: 100 % supported
+
+  const total = wi * di;
+  const needed = Math.ceil(MIN_SUPPORT_RATIO * total);
+  let supported = 0;
+  let remaining = total;
+
+  for (let sz = z; sz < z + di; sz++) {
+    for (let sx = x; sx < x + wi; sx++) {
+      remaining--;
+      if (Math.abs(hm[sz * W + sx] - y) < EPS) {
+        supported++;
+        if (supported >= needed) return true; // already enough — stop
+      }
+      if (supported + remaining < needed) return false; // impossible to reach — stop
+    }
+  }
+  return false;
+}
+
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 export function packColis(
@@ -159,6 +208,12 @@ export function packColis(
       for (let z = 0; z <= D - di; z++) {
         for (let x = 0; x <= W - wi; x++) {
           const y = R[z * W + x];
+
+          // Quick reject: only check stability if this position could beat bestY
+          if (y > bestY + 1e-6) continue;
+
+          // Stability: at least MIN_SUPPORT_RATIO of the base must be supported
+          if (!isSupportedEnough(hm, W, x, z, wi, di, y)) continue;
 
           // Prefer: lowest y → lowest z → lowest x
           if (

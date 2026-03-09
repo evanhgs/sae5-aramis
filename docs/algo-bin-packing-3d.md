@@ -245,7 +245,35 @@ sur le côté (contrainte de stabilité en entrepôt).
 
 Si la base est carrée (largeur ≈ longueur), une seule orientation est testée.
 
-### 4.5 Tri par volume décroissant
+### 4.5 Contrainte de stabilité (≤ 40 % dans le vide)
+
+Après avoir calculé `y = regionMax[z][x]`, l'algorithme vérifie que la position
+est physiquement stable avant de la retenir :
+
+```
+supportedCells = nb de cellules dans l'empreinte où hm[cell] == y
+supportRatio   = supportedCells / (wi × di)
+position valide ssi supportRatio ≥ 0.60
+```
+
+Si une cellule est à une hauteur inférieure à `y`, la face inférieure du colis
+flotte au-dessus d'elle — elle ne supporte rien. On rejette les positions où
+plus de 40 % du colis serait dans le vide.
+
+**Cas plancher** (`y = 0`) : la palette elle-même supporte tout, le ratio est
+toujours 1,0 → aucune vérification nécessaire.
+
+**Early exit** : la vérification s'arrête dès que :
+- assez de cellules supportées sont trouvées → `true` immédiatement
+- les cellules restantes ne suffisent plus à atteindre 60 % → `false` immédiatement
+
+Cela maintient les performances : la plupart des positions sont rejetées en
+quelques itérations.
+
+**Conséquence** : un petit colis qui ne "tient" qu'à un coin sera rejeté à
+cette position et sera placé ailleurs (sur le sol ou sur un plateau plus plat).
+
+### 4.6 Tri par volume décroissant
 
 Les colis sont triés du plus grand au plus petit volume avant placement.
 Cela suit l'heuristique **BFD (Best Fit Decreasing)** : les grands colis

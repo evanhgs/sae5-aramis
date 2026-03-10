@@ -3,7 +3,9 @@ import { Mic, MicOff, Package, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SupportViewer3D } from "@/features/packing/SupportViewer3D";
 import {
+  getMicrophonePermissionState,
   isSpeechRecognitionAvailable,
+  requestMicrophonePermission,
   speakLigne,
   speakMessage,
   startVoiceRecognition,
@@ -104,6 +106,7 @@ const TraitementPage = () => {
   const [typeContenant, setTypeContenant] = useState<"PALETTE" | "COMBI">("PALETTE");
   const [voiceActive, setVoiceActive] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [micPermission, setMicPermission] = useState<"unknown" | "granted" | "denied">("unknown");
   const [view, setView] = useState<"picking" | "3d">("picking");
   const [showManquantModal, setShowManquantModal] = useState(false);
   // Support counter (n° / total)
@@ -115,8 +118,10 @@ const TraitementPage = () => {
   // Stable refs so voice callbacks always see latest state
   const currentIndexRef = useRef(currentIndex);
   const lignesRef = useRef(lignes);
+  const viewRef = useRef(view);
   useEffect(() => { currentIndexRef.current = currentIndex; }, [currentIndex]);
   useEffect(() => { lignesRef.current = lignes; }, [lignes]);
+  useEffect(() => { viewRef.current = view; }, [view]);
 
   // ── Fetch active support + all supports (for counter) ─────────────
   useEffect(() => {
@@ -157,17 +162,24 @@ const TraitementPage = () => {
     );
   }, [currentIndex, lignes, view]);
 
-  // ── STT: start once on mount ───────────────────────────────────────
-  useEffect(() => {
+  // ── STT: start recognition (called after permission is granted) ────
+  const sttCleanupRef = useRef<(() => void) | null>(null);
+
+  const startSTT = useCallback(() => {
+    if (sttCleanupRef.current) return; // already running
     const cleanup = startVoiceRecognition({
       onError: (err) => {
         setVoiceActive(false);
-        setVoiceError(err === "network"
-          ? "Voix indisponible (réseau). Utilisez les boutons."
-          : "Micro non autorisé.");
+        setMicPermission("denied");
+        setVoiceError(
+          err === "network"
+            ? "Voix indisponible (réseau Google bloqué). Utilisez les boutons."
+            : "Micro non autorisé.",
+        );
       },
+      // Use refs so callbacks always see latest state — avoids stale closures
       onValider: () => {
-        if (view === "3d") {
+        if (viewRef.current === "3d") {
           setView("picking");
           updateStatutRef.current("TERMINE");
         } else {
@@ -175,22 +187,64 @@ const TraitementPage = () => {
         }
       },
       onManquant: () => {
-        if (view !== "3d") setShowManquantModal(true);
+        if (viewRef.current !== "3d") setShowManquantModal(true);
       },
       onRetour: () => {
-        if (view === "3d") {
+        if (viewRef.current === "3d") {
           setView("picking");
         } else {
           setCurrentIndex((i) => Math.max(0, i - 1));
         }
       },
+      onRepete: () => {
+        const line = lignesRef.current[currentIndexRef.current];
+        if (line?.position?.zone) {
+          speakLigne(
+            line.position.zone,
+            line.position.allee,
+            line.position.emplacement,
+            line.position.niveau,
+            line.quantitePrevue,
+          );
+        }
+      },
+      onAide: () => {
+        speakMessage(
+          "Dites : colis pris ou validé pour valider. Manquant pour signaler un absent. Retour pour revenir. Répète pour réécouter.",
+        );
+      },
     });
-    if (cleanup) setVoiceActive(true);
+    if (cleanup) {
+      sttCleanupRef.current = cleanup;
+      setVoiceActive(true);
+    }
+  }, []);
+
+  // ── On mount: check existing permission, auto-start if already granted ─
+  useEffect(() => {
+    getMicrophonePermissionState().then((state) => {
+      setMicPermission(state);
+      if (state === "granted") startSTT();
+    });
     return () => {
-      cleanup?.();
+      sttCleanupRef.current?.();
+      sttCleanupRef.current = null;
       setVoiceActive(false);
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [startSTT]);
+
+  // ── Request microphone permission on button click ──────────────────
+  const handleRequestMic = useCallback(async () => {
+    const granted = await requestMicrophonePermission();
+    if (granted) {
+      setMicPermission("granted");
+      setVoiceError(null);
+      startSTT();
+    } else {
+      setMicPermission("denied");
+      setVoiceError("Micro refusé — mode tactile uniquement.");
+    }
+  }, [startSTT]);
 
   // ── Update line status ─────────────────────────────────────────────
   const updateStatut = useCallback(
@@ -397,23 +451,33 @@ const TraitementPage = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            {/* Voice indicator */}
-            {voiceError ? (
+            {/* Voice indicator / permission button */}
+            {!voiceAvailable ? (
+              <span title="Reconnaissance vocale non disponible"><MicOff className="w-5 h-5 text-gray-300" /></span>
+            ) : voiceError ? (
               <div className="flex items-center gap-1" title={voiceError}>
                 <MicOff className="w-5 h-5 text-red-400" />
                 <span className="text-xs text-red-400 max-w-[120px] truncate hidden md:block">{voiceError}</span>
               </div>
-            ) : voiceAvailable ? (
-              voiceActive ? (
-                <div className="flex items-center gap-1">
-                  <Mic className="w-5 h-5 text-green-500" />
-                  <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                </div>
-              ) : (
-                <Mic className="w-5 h-5 text-gray-400" />
-              )
+            ) : voiceActive ? (
+              <div className="flex items-center gap-1" title="Reconnaissance vocale active">
+                <Mic className="w-5 h-5 text-green-500" />
+                <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+              </div>
+            ) : micPermission !== "denied" ? (
+              /* Permission inconnue ou non encore demandée → bouton d'activation */
+              <button
+                type="button"
+                onClick={handleRequestMic}
+                title="Activer la reconnaissance vocale"
+                className="flex items-center gap-1 bg-yellow-400 hover:bg-yellow-500 text-black
+                           font-bold text-xs px-2 py-1 rounded-lg touch-manipulation min-h-[36px]"
+              >
+                <Mic className="w-4 h-4" />
+                <span className="hidden sm:inline">Micro</span>
+              </button>
             ) : (
-              <MicOff className="w-5 h-5 text-gray-300" />
+              <span title="Micro refusé"><MicOff className="w-5 h-5 text-gray-400" /></span>
             )}
 
             {/* 3D toggle button */}

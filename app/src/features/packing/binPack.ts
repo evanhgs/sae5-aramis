@@ -157,6 +157,7 @@ function isSupportedEnough(
 export function packColis(
   colis: PackingColis[],
   contenant: { largeurCm: number; longueurCm: number },
+  options?: { preserveOrder?: boolean },
 ): ColisPlace[] {
   const W = Math.round(contenant.largeurCm); // palette width  in cm (integer)
   const D = Math.round(contenant.longueurCm); // palette depth  in cm (integer)
@@ -171,11 +172,13 @@ export function packColis(
       instances.push({ ...item });
     }
   }
-  instances.sort(
-    (a, b) =>
-      b.largeurCm * b.hauteurCm * b.longueurCm -
-      a.largeurCm * a.hauteurCm * a.longueurCm,
-  );
+  if (!options?.preserveOrder) {
+    instances.sort(
+      (a, b) =>
+        b.largeurCm * b.hauteurCm * b.longueurCm -
+        a.largeurCm * a.hauteurCm * a.longueurCm,
+    );
+  }
 
   // ── 2. Place each box ─────────────────────────────────────────────────────
   const result: ColisPlace[] = [];

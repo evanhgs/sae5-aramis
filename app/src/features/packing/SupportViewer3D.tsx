@@ -56,20 +56,23 @@ export function SupportViewer3D({
 
       const contenant = CONTENANTS[typeContenant];
 
-      // Prepare boxes for packing (only placed lines, fallback dims if missing)
+      // Prepare boxes for packing: placed (TERMINE) + current colis being picked
       const colisData = lignes
-        .filter((l) => l.statut === "TERMINE" || l.statut === "MANQUANT")
+        .filter((l) => l.statut === "TERMINE" || l.id === currentLigneId)
         .map((l) => ({
           id: l.id,
           designation: l.designation,
           largeurCm: Math.max(parseFloat(l.largeurCm ?? "10") || 10, 1),
           longueurCm: Math.max(parseFloat(l.longueurCm ?? "10") || 10, 1),
           hauteurCm: Math.max(parseFloat(l.hauteurCm ?? "10") || 10, 1),
-          quantite: l.quantitePreparee > 0 ? l.quantitePreparee : 1,
-          statut: l.statut as "TERMINE" | "MANQUANT",
+          // For the current (not yet placed) colis use quantitePrevue; for placed use quantitePreparee
+          quantite: l.id === currentLigneId
+            ? (l.quantitePrevue > 0 ? l.quantitePrevue : 1)
+            : (l.quantitePreparee > 0 ? l.quantitePreparee : 1),
+          statut: "TERMINE" as const,
         }));
 
-      const packed = packColis(colisData, contenant);
+      const packed = packColis(colisData, contenant, { preserveOrder: true });
 
       const w = container.clientWidth || 400;
       const h = container.clientHeight || 400;

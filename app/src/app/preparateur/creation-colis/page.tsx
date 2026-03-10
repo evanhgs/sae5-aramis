@@ -1,12 +1,10 @@
 "use client";
 import {
-  BarChart3,
   Calendar,
   CheckCircle,
   Clock,
   Hash,
   Layers,
-  Users,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
@@ -36,7 +34,6 @@ function isSameDay(date: Date | string | null | undefined): boolean {
  */
 const PanneauPreparateur = () => {
   const [mySupports, setMySupports] = useState<SupportRequest[]>([]);
-  const [allTermine, setAllTermine] = useState<SupportRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
 
@@ -45,16 +42,9 @@ const PanneauPreparateur = () => {
 
     const fetchData = async () => {
       try {
-        const [myRes, allRes] = await Promise.all([
-          fetch(`/api/supports?codePreparateur=${user.id}`, { headers: getHeaders() }),
-          fetch("/api/supports?statut=TERMINE", { headers: getHeaders() }),
-        ]);
-
+        const myRes = await fetch(`/api/supports?codePreparateur=${user.id}`, { headers: getHeaders() });
         const myData = await myRes.json();
-        const allData = await allRes.json();
-
         if (Array.isArray(myData)) setMySupports(myData);
-        if (Array.isArray(allData)) setAllTermine(allData);
       } catch (err) {
         console.error("Erreur panneau préparateur:", err);
       } finally {
@@ -70,9 +60,6 @@ const PanneauPreparateur = () => {
   // Stats
   const myTermineToday = mySupports.filter(
     (s) => s.statut === "TERMINE" && isSameDay(s.dateFinPreparation),
-  );
-  const teamTermineToday = allTermine.filter((s) =>
-    isSameDay(s.dateFinPreparation),
   );
   const myAssigned = mySupports.filter(
     (s) => s.statut === "EN_ATTENTE" || s.statut === "EN_COURS",
@@ -99,40 +86,6 @@ const PanneauPreparateur = () => {
 
   return (
     <div className="bg-white dark:bg-gray-800 border-4 border-gray-800 rounded-2xl p-4 md:p-6 shadow-lg w-full flex flex-col gap-5">
-
-      {/* ── Stats du jour ─────────────────────────────────────────── */}
-      <div>
-        <div className="flex items-center gap-2 mb-3">
-          <BarChart3 className="w-6 h-6 text-blue-600" />
-          <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
-            Statistiques du jour
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          {/* Personnel */}
-          <div className="bg-blue-50 dark:bg-blue-900/20 border-2 border-blue-200 dark:border-blue-700 rounded-xl p-4 text-center">
-            <p className="text-4xl font-bold text-blue-700 dark:text-blue-400">
-              {myTermineToday.length}
-            </p>
-            <div className="flex items-center justify-center gap-1 mt-1">
-              <CheckCircle className="w-4 h-4 text-blue-500" />
-              <p className="text-sm text-blue-600 dark:text-blue-400 font-medium">Mes supports</p>
-            </div>
-          </div>
-
-          {/* Équipe */}
-          <div className="bg-green-50 dark:bg-green-900/20 border-2 border-green-200 dark:border-green-700 rounded-xl p-4 text-center">
-            <p className="text-4xl font-bold text-green-700 dark:text-green-400">
-              {teamTermineToday.length}
-            </p>
-            <div className="flex items-center justify-center gap-1 mt-1">
-              <Users className="w-4 h-4 text-green-500" />
-              <p className="text-sm text-green-600 dark:text-green-400 font-medium">Équipe</p>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* ── Supports assignés ──────────────────────────────────────── */}
       <div className="flex-1">

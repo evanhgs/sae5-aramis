@@ -1,5 +1,5 @@
 "use client";
-import { Mic, MicOff, Package, RotateCcw } from "lucide-react";
+import { Mic, MicOff, Package } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SupportViewer3D } from "@/features/packing/SupportViewer3D";
 import {
@@ -107,7 +107,6 @@ const TraitementPage = () => {
   const [voiceActive, setVoiceActive] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [micPermission, setMicPermission] = useState<"unknown" | "granted" | "denied">("unknown");
-  const [view, setView] = useState<"picking" | "3d">("picking");
   const [showManquantModal, setShowManquantModal] = useState(false);
   // Support counter (n° / total)
   const [allSupports, setAllSupports] = useState<SupportRequest[]>([]);
@@ -118,10 +117,8 @@ const TraitementPage = () => {
   // Stable refs so voice callbacks always see latest state
   const currentIndexRef = useRef(currentIndex);
   const lignesRef = useRef(lignes);
-  const viewRef = useRef(view);
   useEffect(() => { currentIndexRef.current = currentIndex; }, [currentIndex]);
   useEffect(() => { lignesRef.current = lignes; }, [lignes]);
-  useEffect(() => { viewRef.current = view; }, [view]);
 
   // ── Fetch active support + all supports (for counter) ─────────────
   useEffect(() => {
@@ -150,7 +147,7 @@ const TraitementPage = () => {
 
   // ── TTS: speak location on each new colis ─────────────────────────
   useEffect(() => {
-    if (!lignes.length || view === "3d") return;
+    if (!lignes.length) return;
     const line = lignes[currentIndex];
     if (!line?.position?.zone) return;
     speakLigne(
@@ -160,7 +157,7 @@ const TraitementPage = () => {
       line.position.niveau,
       line.quantitePrevue,
     );
-  }, [currentIndex, lignes, view]);
+  }, [currentIndex, lignes]);
 
   // ── STT: start recognition (called after permission is granted) ────
   const sttCleanupRef = useRef<(() => void) | null>(null);
@@ -179,22 +176,13 @@ const TraitementPage = () => {
       },
       // Use refs so callbacks always see latest state — avoids stale closures
       onValider: () => {
-        if (viewRef.current === "3d") {
-          setView("picking");
-          updateStatutRef.current("TERMINE");
-        } else {
-          updateStatutRef.current("TERMINE");
-        }
+        updateStatutRef.current("TERMINE");
       },
       onManquant: () => {
-        if (viewRef.current !== "3d") setShowManquantModal(true);
+        setShowManquantModal(true);
       },
       onRetour: () => {
-        if (viewRef.current === "3d") {
-          setView("picking");
-        } else {
-          setCurrentIndex((i) => Math.max(0, i - 1));
-        }
+        setCurrentIndex((i) => Math.max(0, i - 1));
       },
       onRepete: () => {
         const line = lignesRef.current[currentIndexRef.current];
@@ -367,60 +355,7 @@ const TraitementPage = () => {
   const prev = currentIndex > 0 ? lignes[currentIndex - 1] : null;
   const next = currentIndex < lignes.length - 1 ? lignes[currentIndex + 1] : null;
 
-  // ── Screen 5.3: Vue palette 3D pendant le parcours ─────────────────
-  if (view === "3d") {
-    return (
-      <div className="flex flex-col w-full h-full gap-4">
-        {/* Header */}
-        <div className="flex items-center justify-between bg-white dark:bg-gray-800 border-4 border-gray-800 rounded-2xl p-4">
-          <div>
-            <h1 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white">
-              Vue palette — Colis {currentIndex + 1}/{lignes.length}
-            </h1>
-            <p className="text-sm text-orange-600 font-mono font-bold">
-              {current.position?.zone}-{current.position?.allee}-
-              {current.position?.emplacement}-{current.position?.niveau}
-              {" "}&nbsp;Qté {current.quantitePrevue}
-            </p>
-          </div>
-          {voiceActive && (
-            <Mic className="w-5 h-5 text-green-500" />
-          )}
-        </div>
-
-        {/* 3D view */}
-        <div className="flex-1 rounded-2xl overflow-hidden border-4 border-orange-400 bg-gray-100 dark:bg-gray-900 min-h-[300px]">
-          <SupportViewer3D
-            lignes={lignes}
-            typeContenant={typeContenant}
-            currentLigneId={current.id}
-          />
-        </div>
-
-        {/* Retour / Valider — Screen 5.3 */}
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => setView("picking")}
-            className="bg-red-600 hover:bg-red-700 text-white text-xl md:text-2xl font-bold
-                       rounded-xl min-h-[80px] touch-manipulation transition-all"
-          >
-            ← Retour
-          </button>
-          <button
-            type="button"
-            onClick={() => { setView("picking"); updateStatut("TERMINE"); }}
-            className="bg-green-500 hover:bg-green-600 text-white text-xl md:text-2xl font-bold
-                       rounded-xl min-h-[80px] touch-manipulation transition-all"
-          >
-            Valider ✓
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // ── Screen 5.2: Interface de préparation ───────────────────────────
+  // ── Screen 5.2: Interface de préparation (2 colonnes) ──────────────
   return (
     <>
       {/* Modal quantité manquante */}
@@ -435,22 +370,23 @@ const TraitementPage = () => {
         />
       )}
 
-      <div className="bg-white dark:bg-gray-800 border-4 border-gray-800 rounded-2xl p-4 md:p-8 shadow-lg w-full flex flex-col gap-4">
-        {/* Header: counters + voice + 3D toggle */}
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-3">
-            <Package className="w-8 h-8 md:w-10 md:h-10 flex-shrink-0" />
-            <div>
-              <h1 className="text-lg md:text-2xl font-bold text-gray-900 dark:text-white leading-tight">
-                Colis {currentIndex + 1}/{lignes.length}
-              </h1>
-              <p className="text-xs md:text-sm text-gray-500 dark:text-gray-400">
-                Support {supportNum}/{supportTotal}
-              </p>
+      <div className="flex flex-col md:flex-row gap-4 w-full h-full">
+        {/* ── Colonne gauche : picking ─────────────────────────────── */}
+        <div className="flex-1 md:flex-[55] bg-white dark:bg-gray-800 border-4 border-gray-800 rounded-2xl p-4 md:p-6 shadow-lg flex flex-col gap-4">
+          {/* Header: counters + voice */}
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-3">
+              <Package className="w-8 h-8 md:w-10 md:h-10 flex-shrink-0" />
+              <div>
+                <h1 className="text-lg md:text-2xl font-bold text-gray-900 dark:text-white leading-tight">
+                  Colis {currentIndex + 1}/{lignes.length}
+                </h1>
+                <p className="text-xs md:text-sm text-gray-500 dark:text-gray-400">
+                  Support {supportNum}/{supportTotal}
+                </p>
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-3">
             {/* Voice indicator / permission button */}
             {!voiceAvailable ? (
               <span title="Reconnaissance vocale non disponible"><MicOff className="w-5 h-5 text-gray-300" /></span>
@@ -465,7 +401,6 @@ const TraitementPage = () => {
                 <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
               </div>
             ) : micPermission !== "denied" ? (
-              /* Permission inconnue ou non encore demandée → bouton d'activation */
               <button
                 type="button"
                 onClick={handleRequestMic}
@@ -479,105 +414,111 @@ const TraitementPage = () => {
             ) : (
               <span title="Micro refusé"><MicOff className="w-5 h-5 text-gray-400" /></span>
             )}
+          </div>
 
-            {/* 3D toggle button */}
+          {/* Previous colis */}
+          {prev && (
+            <div className="bg-gray-100 dark:bg-gray-700 rounded-xl p-3 border-2 border-gray-200 dark:border-gray-600 opacity-60">
+              <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Précédent</p>
+              <p className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
+                {prev.designation}
+              </p>
+              {prev.position?.zone && (
+                <p className="text-sm text-gray-500 dark:text-gray-400 font-mono">
+                  {prev.position.zone}-{prev.position.allee}-
+                  {prev.position.emplacement}-{prev.position.niveau}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Current colis — orange, large */}
+          <div className="bg-orange-500 text-white rounded-2xl p-6 md:p-8 shadow-inner">
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-sm font-bold uppercase tracking-wide opacity-80">En cours</p>
+              <span className="bg-white/20 rounded-full px-3 py-1 text-sm font-bold">
+                Qté : {current.quantitePrevue}
+              </span>
+            </div>
+            <div className="text-center">
+              <p className="text-4xl md:text-5xl font-bold font-mono tracking-widest mb-2">
+                {current.position?.zone
+                  ? `${current.position.zone}-${current.position.allee}-${current.position.emplacement}-${current.position.niveau}`
+                  : "—"}
+              </p>
+              <p className="text-lg opacity-90 mt-2">{current.designation}</p>
+            </div>
+          </div>
+
+          {/* Next colis */}
+          {next && (
+            <div className="bg-gray-100 dark:bg-gray-700 rounded-xl p-3 border-2 border-gray-200 dark:border-gray-600 opacity-60">
+              <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Suivant</p>
+              <p className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
+                {next.designation}
+              </p>
+              {next.position?.zone && (
+                <p className="text-sm text-gray-500 dark:text-gray-400 font-mono">
+                  {next.position.zone}-{next.position.allee}-
+                  {next.position.emplacement}-{next.position.niveau}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Action buttons */}
+          <div className="grid grid-cols-3 gap-3 mt-auto">
             <button
               type="button"
-              onClick={() => setView("3d")}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-3 py-2 rounded-lg
-                         flex items-center gap-2 touch-manipulation min-h-[48px]"
+              onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+              disabled={currentIndex === 0}
+              className="bg-red-600 hover:bg-red-700 active:bg-red-800 disabled:bg-gray-300 disabled:cursor-not-allowed
+                         text-white text-lg md:text-2xl font-bold px-4 py-4 rounded-xl border-2 border-red-800
+                         hover:scale-[1.02] active:scale-[0.98] transition-all touch-manipulation
+                         min-h-[80px] md:min-h-[100px]"
             >
-              <RotateCcw className="w-4 h-4" />
-              3D
+              ← Retour
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowManquantModal(true)}
+              className="bg-cyan-400 hover:bg-cyan-500 active:bg-cyan-600 text-black text-lg md:text-2xl
+                         font-bold px-4 py-4 rounded-xl border-2 border-cyan-600
+                         hover:scale-[1.02] active:scale-[0.98] transition-all touch-manipulation
+                         min-h-[80px] md:min-h-[100px]"
+            >
+              Manquant
+            </button>
+
+            <button
+              type="button"
+              onClick={() => updateStatut("TERMINE")}
+              className="bg-green-500 hover:bg-green-600 active:bg-green-700 text-white text-lg md:text-2xl
+                         font-bold px-4 py-4 rounded-xl border-2 border-green-700
+                         hover:scale-[1.02] active:scale-[0.98] transition-all touch-manipulation
+                         min-h-[80px] md:min-h-[100px]"
+            >
+              Valider ✓
             </button>
           </div>
         </div>
 
-        {/* Previous colis */}
-        {prev && (
-          <div className="bg-gray-100 dark:bg-gray-700 rounded-xl p-3 border-2 border-gray-200 dark:border-gray-600 opacity-60">
-            <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Précédent</p>
-            <p className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
-              {prev.designation}
+        {/* ── Colonne droite : palette 3D (placement du colis) ────────── */}
+        <div className="hidden md:flex md:flex-[45] flex-col rounded-2xl overflow-hidden border-4 border-orange-400 bg-gray-100 dark:bg-gray-900 min-h-[400px]">
+          <div className="px-4 pt-3 pb-2 bg-orange-500 text-white">
+            <p className="text-sm font-bold uppercase tracking-wide">Placement sur palette</p>
+            <p className="text-xs opacity-80 font-mono">
+              {current.designation} — {current.largeurCm}×{current.longueurCm}×{current.hauteurCm} cm
             </p>
-            {prev.position?.zone && (
-              <p className="text-sm text-gray-500 dark:text-gray-400 font-mono">
-                {prev.position.zone}-{prev.position.allee}-
-                {prev.position.emplacement}-{prev.position.niveau}
-              </p>
-            )}
           </div>
-        )}
-
-        {/* Current colis — orange, large */}
-        <div className="bg-orange-500 text-white rounded-2xl p-6 md:p-8 shadow-inner">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-sm font-bold uppercase tracking-wide opacity-80">En cours</p>
-            <span className="bg-white/20 rounded-full px-3 py-1 text-sm font-bold">
-              Qté : {current.quantitePrevue}
-            </span>
+          <div className="flex-1">
+            <SupportViewer3D
+              lignes={lignes}
+              typeContenant={typeContenant}
+              currentLigneId={current.id}
+            />
           </div>
-          <div className="text-center">
-            <p className="text-4xl md:text-5xl font-bold font-mono tracking-widest mb-2">
-              {current.position?.zone
-                ? `${current.position.zone}-${current.position.allee}-${current.position.emplacement}-${current.position.niveau}`
-                : "—"}
-            </p>
-            <p className="text-lg opacity-90 mt-2">{current.designation}</p>
-          </div>
-        </div>
-
-        {/* Next colis */}
-        {next && (
-          <div className="bg-gray-100 dark:bg-gray-700 rounded-xl p-3 border-2 border-gray-200 dark:border-gray-600 opacity-60">
-            <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Suivant</p>
-            <p className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
-              {next.designation}
-            </p>
-            {next.position?.zone && (
-              <p className="text-sm text-gray-500 dark:text-gray-400 font-mono">
-                {next.position.zone}-{next.position.allee}-
-                {next.position.emplacement}-{next.position.niveau}
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* Action buttons */}
-        <div className="grid grid-cols-3 gap-3 mt-2">
-          <button
-            type="button"
-            onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-            disabled={currentIndex === 0}
-            className="bg-red-600 hover:bg-red-700 active:bg-red-800 disabled:bg-gray-300 disabled:cursor-not-allowed
-                       text-white text-lg md:text-2xl font-bold px-4 py-4 rounded-xl border-2 border-red-800
-                       hover:scale-[1.02] active:scale-[0.98] transition-all touch-manipulation
-                       min-h-[80px] md:min-h-[100px]"
-          >
-            ← Retour
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowManquantModal(true)}
-            className="bg-cyan-400 hover:bg-cyan-500 active:bg-cyan-600 text-black text-lg md:text-2xl
-                       font-bold px-4 py-4 rounded-xl border-2 border-cyan-600
-                       hover:scale-[1.02] active:scale-[0.98] transition-all touch-manipulation
-                       min-h-[80px] md:min-h-[100px]"
-          >
-            Manquant
-          </button>
-
-          <button
-            type="button"
-            onClick={() => updateStatut("TERMINE")}
-            className="bg-green-500 hover:bg-green-600 active:bg-green-700 text-white text-lg md:text-2xl
-                       font-bold px-4 py-4 rounded-xl border-2 border-green-700
-                       hover:scale-[1.02] active:scale-[0.98] transition-all touch-manipulation
-                       min-h-[80px] md:min-h-[100px]"
-          >
-            Valider ✓
-          </button>
         </div>
       </div>
     </>

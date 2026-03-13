@@ -1,0 +1,128 @@
+Algorithme heuristique car aucune solution universelle existe
+
+Les possibilités : 
+    First fit Decreasing/Increasing (ordonne les pièces ordre croissant/décroissant)
+    Best fit (positionnement en laissant l'air libre dans containeur minimal)
+    Next fit (si pas assez d'espace pour l'objet nouveau conteneur)
+    Bottom-Left (placer le plus en bas a gauche)
+    Bottom-Left Fill (placer le plus en bas a gauche et remplir les espaces vides)
+    algorithme génétique (fonction de mutation ou fitness et croisement et mutation)
+    Basic Algorithm Without Forward Looking (BAWFL)
+
+Nos contraintes : 
+Une fois que le préparateur récupère le colis et le place il ne doit pas pouvoir le bouger car ça reviendrai a tout bouger, donc il faut
+qu'il puisse placer étage par étage car il ne peux pas non plus placer un colis en l'air si l'algorithme le demande. Le seul mouvement autorisé et la rotation des colis
+
+La solution : 
+heuristique BFDH (best fit) il consiste à placer les colis du plus grand au plus petit en minimisant l'espace 
+
+Etape 1 choix de l'espace libre, on parcourt la liste et on test si le colis rentre : min(volume_space - volume_colis)
+une fois un colis placé on génère trois nouveaux espaces :
+espace droite : (x + l, y, z, dx - l, dy, dz)
+espace devant : (x, y + w, z, l, dy - w, dz)
+espace dessus : (x, y, z + h, l, w, dz - h)
+et on supprime les espaces invalides : free_spaces = [ {x,y,z,dx, dy, dz} ] ce qui fait que chaque placement met à jour la liste.
+
+Résumé :
+Les colis sont déjà trié par poids et arrivent dans un ordre "imposés" alors ils sont placés le plus bas possible en optimisant l'espace restant
+Notre algorithme : 
+
+free_spaces = [palette]
+
+for colis in ordre_arrivee:
+
+    best = None
+
+    for orientation in rotations(colis):
+
+        for space in free_spaces:
+
+            if fit(orientation, space):
+
+                score = score(space)
+
+                if best is None or score < best.score:
+                    best = placement
+
+    placer colis
+    update free_spaces
+
+Complexité algorithmique : O(n * rotations * espaces) = O(n²) suffisant pour une dizaine de colis à générer 
+
+Il manque a ajouter les contrainte de surface de support minimale (≈80 %) et la contrainte de centre de gravité
+
+Contraintes supplémentaires : 
+    Surface de pose supérieure a 80% : Aire_support >= 0.8 * A_base
+    Centre de gravité : 
+        cx = x + l/2
+        cy = y + w/2
+        (cx, cy) ∈ surface_support
+
+Algorithme modifié : 
+
+free_spaces = [palette]
+placed_boxes = []
+
+for box in ordre_arrivee:
+
+    best = None
+
+    for orientation in rotations(box):
+
+        for space in free_spaces:
+
+            if fit(box, space):
+
+                placement = position(space)
+
+                if stable(placement, placed_boxes):
+
+                    score = heuristic(space)
+
+                    if best is None or score < best.score:
+                        best = placement
+
+    place(best)
+    update free_spaces
+    placed_boxes.append(best)
+
+Fonction de stabilité : 
+
+stable(p, placed_boxes):
+
+    if p.z == 0:
+        return True
+
+    A_base = p.l * p.w
+    A_support = 0
+    support_rects = []
+
+    for b in placed_boxes:
+
+        if b.z + b.h == p.z:
+
+            inter = intersection(p,b)
+
+            if inter.area > 0:
+                A_support += inter.area
+                support_rects.append(inter)
+
+    if A_support < 0.8 * A_base:
+        return False
+
+    cx = p.x + p.l/2
+    cy = p.y + p.w/2
+
+    if not point_in_rects(cx,cy,support_rects):
+        return False
+
+    return True
+
+heuristique : 
+score = (
+    z,
+    volume_espace_restant,
+    y,
+    x
+)
+Complexité : O(n²)

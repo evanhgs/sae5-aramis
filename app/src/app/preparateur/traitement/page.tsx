@@ -1,6 +1,8 @@
 "use client";
 import { Mic, MicOff, Package } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { PackingColis } from "@/features/packing/binPack";
+import { packColis } from "@/features/packing/binPack";
 import { SupportViewer3D } from "@/features/packing/SupportViewer3D";
 import {
   getMicrophonePermissionState,
@@ -98,18 +100,70 @@ function ManquantModal({
  * - Toggle to 3D palette view (Screen 5.3) with Retour / Valider buttons
  * - At completion, shows full 3D recap
  */
+const CONTENANTS = {
+  PALETTE: { largeurCm: 80, longueurCm: 120 },
+  COMBI: { largeurCm: 71.5, longueurCm: 76 },
+};
+
 const TraitementPage = () => {
   const [lignes, setLignes] = useState<LigneSupportDTO[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [supportTermine, setSupportTermine] = useState(false);
   const [supportId, setSupportId] = useState<number | null>(null);
-  const [typeContenant, setTypeContenant] = useState<"PALETTE" | "COMBI">("PALETTE");
+  const [typeContenant, setTypeContenant] = useState<"PALETTE" | "COMBI">(
+    "PALETTE",
+  );
   const [voiceActive, setVoiceActive] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
-  const [micPermission, setMicPermission] = useState<"unknown" | "granted" | "denied">("unknown");
+  const [micPermission, setMicPermission] = useState<
+    "unknown" | "granted" | "denied"
+  >("unknown");
   const [showManquantModal, setShowManquantModal] = useState(false);
   // Support counter (n° / total)
   const [allSupports, setAllSupports] = useState<SupportRequest[]>([]);
+
+  const currentId = lignes[currentIndex]?.id ?? null;
+
+  const packedActive = useMemo(() => {
+    if (!lignes.length) return [];
+    const contenant = CONTENANTS[typeContenant];
+    const colisData: PackingColis[] = lignes
+      .filter((l) => l.statut === "TERMINE" || l.id === currentId)
+      .map((l) => ({
+        id: l.id,
+        designation: l.designation,
+        largeurCm: Math.max(parseFloat(l.largeurCm ?? "10") || 10, 1),
+        longueurCm: Math.max(parseFloat(l.longueurCm ?? "10") || 10, 1),
+        hauteurCm: Math.max(parseFloat(l.hauteurCm ?? "10") || 10, 1),
+        quantite:
+          l.id === currentId
+            ? l.quantitePrevue > 0
+              ? l.quantitePrevue
+              : 1
+            : l.quantitePreparee > 0
+              ? l.quantitePreparee
+              : 1,
+        statut: "TERMINE" as const,
+      }));
+    return packColis(colisData, contenant, { preserveOrder: true });
+  }, [lignes, currentId, typeContenant]);
+
+  const packedEndScreen = useMemo(() => {
+    if (!lignes.length) return [];
+    const contenant = CONTENANTS[typeContenant];
+    const colisData: PackingColis[] = lignes
+      .filter((l) => l.statut === "TERMINE")
+      .map((l) => ({
+        id: l.id,
+        designation: l.designation,
+        largeurCm: Math.max(parseFloat(l.largeurCm ?? "10") || 10, 1),
+        longueurCm: Math.max(parseFloat(l.longueurCm ?? "10") || 10, 1),
+        hauteurCm: Math.max(parseFloat(l.hauteurCm ?? "10") || 10, 1),
+        quantite: l.quantitePreparee > 0 ? l.quantitePreparee : 1,
+        statut: "TERMINE" as const,
+      }));
+    return packColis(colisData, contenant, { preserveOrder: true });
+  }, [lignes, typeContenant]);
 
   const voiceAvailable = isSpeechRecognitionAvailable();
   const { user } = useAuth();
@@ -117,8 +171,12 @@ const TraitementPage = () => {
   // Stable refs so voice callbacks always see latest state
   const currentIndexRef = useRef(currentIndex);
   const lignesRef = useRef(lignes);
-  useEffect(() => { currentIndexRef.current = currentIndex; }, [currentIndex]);
-  useEffect(() => { lignesRef.current = lignes; }, [lignes]);
+  useEffect(() => {
+    currentIndexRef.current = currentIndex;
+  }, [currentIndex]);
+  useEffect(() => {
+    lignesRef.current = lignes;
+  }, [lignes]);
 
   // ── Fetch active support + all supports (for counter) ─────────────
   useEffect(() => {
@@ -126,8 +184,12 @@ const TraitementPage = () => {
 
     const fetchData = async () => {
       const [supportRes, allRes] = await Promise.all([
-        fetch(`/api/support/actif?codePreparateur=${user.id}`, { headers: getHeaders() }),
-        fetch(`/api/supports?codePreparateur=${user.id}`, { headers: getHeaders() }),
+        fetch(`/api/support/actif?codePreparateur=${user.id}`, {
+          headers: getHeaders(),
+        }),
+        fetch(`/api/supports?codePreparateur=${user.id}`, {
+          headers: getHeaders(),
+        }),
       ]);
 
       const data: LigneSupportDTO[] = await supportRes.json();
@@ -248,7 +310,11 @@ const TraitementPage = () => {
       await fetch("/api/support/update-ligne", {
         method: "POST",
         headers: getHeaders(),
-        body: JSON.stringify({ ligneId: current.id, statut, quantiteManquante }),
+        body: JSON.stringify({
+          ligneId: current.id,
+          statut,
+          quantiteManquante,
+        }),
       });
 
       const allDone = updated.every(
@@ -282,7 +348,9 @@ const TraitementPage = () => {
   );
 
   const updateStatutRef = useRef(updateStatut);
-  useEffect(() => { updateStatutRef.current = updateStatut; }, [updateStatut]);
+  useEffect(() => {
+    updateStatutRef.current = updateStatut;
+  }, [updateStatut]);
 
   // ── Computed values ────────────────────────────────────────────────
   const supportIndex = allSupports.findIndex(
@@ -318,8 +386,8 @@ const TraitementPage = () => {
 
         <div className="flex-1 rounded-2xl overflow-hidden border-4 border-gray-800 bg-gray-100 dark:bg-gray-900 min-h-[350px]">
           <SupportViewer3D
-            lignes={lignes}
-            typeContenant={typeContenant}
+            packed={packedEndScreen}
+            contenant={CONTENANTS[typeContenant]}
             currentLigneId={null}
           />
         </div>
@@ -353,7 +421,8 @@ const TraitementPage = () => {
 
   const current = lignes[currentIndex];
   const prev = currentIndex > 0 ? lignes[currentIndex - 1] : null;
-  const next = currentIndex < lignes.length - 1 ? lignes[currentIndex + 1] : null;
+  const next =
+    currentIndex < lignes.length - 1 ? lignes[currentIndex + 1] : null;
 
   // ── Screen 5.2: Interface de préparation (2 colonnes) ──────────────
   return (
@@ -389,14 +458,21 @@ const TraitementPage = () => {
 
             {/* Voice indicator / permission button */}
             {!voiceAvailable ? (
-              <span title="Reconnaissance vocale non disponible"><MicOff className="w-5 h-5 text-gray-300" /></span>
+              <span title="Reconnaissance vocale non disponible">
+                <MicOff className="w-5 h-5 text-gray-300" />
+              </span>
             ) : voiceError ? (
               <div className="flex items-center gap-1" title={voiceError}>
                 <MicOff className="w-5 h-5 text-red-400" />
-                <span className="text-xs text-red-400 max-w-[120px] truncate hidden md:block">{voiceError}</span>
+                <span className="text-xs text-red-400 max-w-[120px] truncate hidden md:block">
+                  {voiceError}
+                </span>
               </div>
             ) : voiceActive ? (
-              <div className="flex items-center gap-1" title="Reconnaissance vocale active">
+              <div
+                className="flex items-center gap-1"
+                title="Reconnaissance vocale active"
+              >
                 <Mic className="w-5 h-5 text-green-500" />
                 <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
               </div>
@@ -412,14 +488,18 @@ const TraitementPage = () => {
                 <span className="hidden sm:inline">Micro</span>
               </button>
             ) : (
-              <span title="Micro refusé"><MicOff className="w-5 h-5 text-gray-400" /></span>
+              <span title="Micro refusé">
+                <MicOff className="w-5 h-5 text-gray-400" />
+              </span>
             )}
           </div>
 
           {/* Previous colis */}
           {prev && (
             <div className="bg-gray-100 dark:bg-gray-700 rounded-xl p-3 border-2 border-gray-200 dark:border-gray-600 opacity-60">
-              <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Précédent</p>
+              <p className="text-xs font-semibold text-gray-500 uppercase mb-1">
+                Précédent
+              </p>
               <p className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
                 {prev.designation}
               </p>
@@ -435,7 +515,9 @@ const TraitementPage = () => {
           {/* Current colis — orange, large */}
           <div className="bg-orange-500 text-white rounded-2xl p-6 md:p-8 shadow-inner">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-sm font-bold uppercase tracking-wide opacity-80">En cours</p>
+              <p className="text-sm font-bold uppercase tracking-wide opacity-80">
+                En cours
+              </p>
               <span className="bg-white/20 rounded-full px-3 py-1 text-sm font-bold">
                 Qté : {current.quantitePrevue}
               </span>
@@ -453,7 +535,9 @@ const TraitementPage = () => {
           {/* Next colis */}
           {next && (
             <div className="bg-gray-100 dark:bg-gray-700 rounded-xl p-3 border-2 border-gray-200 dark:border-gray-600 opacity-60">
-              <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Suivant</p>
+              <p className="text-xs font-semibold text-gray-500 uppercase mb-1">
+                Suivant
+              </p>
               <p className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
                 {next.designation}
               </p>
@@ -507,15 +591,18 @@ const TraitementPage = () => {
         {/* ── Colonne droite : palette 3D (placement du colis) ────────── */}
         <div className="hidden md:flex md:flex-[45] flex-col rounded-2xl overflow-hidden border-4 border-orange-400 bg-gray-100 dark:bg-gray-900 min-h-[400px]">
           <div className="px-4 pt-3 pb-2 bg-orange-500 text-white">
-            <p className="text-sm font-bold uppercase tracking-wide">Placement sur palette</p>
+            <p className="text-sm font-bold uppercase tracking-wide">
+              Placement sur palette
+            </p>
             <p className="text-xs opacity-80 font-mono">
-              {current.designation} — {current.largeurCm}×{current.longueurCm}×{current.hauteurCm} cm
+              {current.designation} — {current.largeurCm}×{current.longueurCm}×
+              {current.hauteurCm} cm
             </p>
           </div>
           <div className="flex-1">
             <SupportViewer3D
-              lignes={lignes}
-              typeContenant={typeContenant}
+              packed={packedActive}
+              contenant={CONTENANTS[typeContenant]}
               currentLigneId={current.id}
             />
           </div>

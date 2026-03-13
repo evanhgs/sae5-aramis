@@ -1,14 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
-import type { LigneSupportDTO } from "@/types/ligne-suppport";
-import { packColis } from "./binPack";
+import type { ColisPlace } from "./binPack";
 
-const CONTENANTS = {
-  PALETTE: { largeurCm: 80, longueurCm: 120 },
-  COMBI: { largeurCm: 71.5, longueurCm: 76 },
-};
-
-// 1 cm = SCALE Three.js units
 const SCALE = 0.05;
 
 const COLOR_TERMINE = 0xd4b896; // beige
@@ -17,23 +10,12 @@ const COLOR_CURRENT = 0xf97316; // orange
 const COLOR_PALETTE_BASE = 0x8b7355; // wood brown
 
 type Props = {
-  lignes: LigneSupportDTO[];
-  typeContenant: "PALETTE" | "COMBI";
+  packed: ColisPlace[];
+  contenant: { largeurCm: number; longueurCm: number };
   currentLigneId?: number | null;
 };
 
-/**
- * 3D visualisation of a support (palette/combi) with placed boxes.
- * Uses vanilla Three.js loaded dynamically to avoid SSR issues.
- * - TERMINE boxes: beige
- * - MANQUANT boxes: red semi-transparent
- * - current box (currentLigneId): orange
- */
-export function SupportViewer3D({
-  lignes,
-  typeContenant,
-  currentLigneId,
-}: Props) {
+export function SupportViewer3D({ packed, contenant, currentLigneId }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -53,26 +35,6 @@ export function SupportViewer3D({
       );
       if (!mounted || !mountRef.current) return;
       const container = mountRef.current;
-
-      const contenant = CONTENANTS[typeContenant];
-
-      // Prepare boxes for packing: placed (TERMINE) + current colis being picked
-      const colisData = lignes
-        .filter((l) => l.statut === "TERMINE" || l.id === currentLigneId)
-        .map((l) => ({
-          id: l.id,
-          designation: l.designation,
-          largeurCm: Math.max(parseFloat(l.largeurCm ?? "10") || 10, 1),
-          longueurCm: Math.max(parseFloat(l.longueurCm ?? "10") || 10, 1),
-          hauteurCm: Math.max(parseFloat(l.hauteurCm ?? "10") || 10, 1),
-          // For the current (not yet placed) colis use quantitePrevue; for placed use quantitePreparee
-          quantite: l.id === currentLigneId
-            ? (l.quantitePrevue > 0 ? l.quantitePrevue : 1)
-            : (l.quantitePreparee > 0 ? l.quantitePreparee : 1),
-          statut: "TERMINE" as const,
-        }));
-
-      const packed = packColis(colisData, contenant, { preserveOrder: true });
 
       const w = container.clientWidth || 400;
       const h = container.clientHeight || 400;
@@ -226,7 +188,7 @@ export function SupportViewer3D({
       const cleanup = (init as unknown as { cleanup?: () => void }).cleanup;
       cleanup?.();
     };
-  }, [lignes, typeContenant, currentLigneId]);
+  }, [packed, contenant, currentLigneId]);
 
   return (
     <div

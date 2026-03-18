@@ -304,7 +304,15 @@ const TraitementPage = () => {
       if (!current) return;
 
       const updated = [...lignesRef.current];
-      updated[idx] = { ...updated[idx], statut };
+      updated[idx] = {
+        ...updated[idx],
+        statut,
+        // Update locally so the 3D view immediately shows the correct quantity
+        quantitePreparee:
+          statut === "TERMINE"
+            ? updated[idx].quantitePrevue
+            : Math.max(0, updated[idx].quantitePrevue - (quantiteManquante ?? 0)),
+      };
       setLignes(updated);
 
       await fetch("/api/support/update-ligne", {

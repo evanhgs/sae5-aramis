@@ -1,6 +1,6 @@
 "use client";
-import { Package, UserCheck } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Package, Upload, UserCheck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 type Support = {
   codeSupport: number;
@@ -51,6 +51,13 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
+type ImportSummary = {
+  supports: number;
+  lignes: number;
+  produits: number;
+  emplacements: number;
+};
+
 export default function SupportsPage() {
   const [supports, setSupports] = useState<Support[]>([]);
   const [users, setUsers] = useState<User[]>([]);
@@ -59,6 +66,15 @@ export default function SupportsPage() {
   const [selectedPrep, setSelectedPrep] = useState<string>("");
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState("tous");
+
+  // Import CSV state
+  const [showImport, setShowImport] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importType, setImportType] = useState<"PALETTE" | "COMBI">("PALETTE");
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<ImportSummary | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchAll = async () => {
     const [sRes, uRes] = await Promise.all([
@@ -91,6 +107,36 @@ export default function SupportsPage() {
     fetchAll();
   };
 
+  const handleImport = async () => {
+    if (!importFile) return;
+    setImporting(true);
+    setImportResult(null);
+    setImportError(null);
+
+    const formData = new FormData();
+    formData.append("file", importFile);
+    formData.append("typeContenant", importType);
+
+    const res = await fetch("/api/supports/import", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${localStorage.getItem("token") ?? ""}` },
+      body: formData,
+    });
+
+    const data = await res.json();
+    setImporting(false);
+
+    if (!res.ok) {
+      setImportError(data.error ?? "Erreur inconnue");
+      return;
+    }
+
+    setImportResult(data.summary as ImportSummary);
+    setImportFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    fetchAll();
+  };
+
   const filteredSupports = supports.filter((s) =>
     filter === "tous" ? true : s.statut === filter
   );
@@ -99,7 +145,17 @@ export default function SupportsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-gray-900">Supports</h1>
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => { setShowImport(true); setImportResult(null); setImportError(null); }}
+            className="flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white
+                       text-sm font-bold px-3 py-1.5 rounded-lg transition-colors"
+          >
+            <Upload className="w-4 h-4" />
+            Importer CSV
+          </button>
+          <div className="w-px h-5 bg-gray-300" />
           {["tous", "EN_ATTENTE", "EN_COURS", "TERMINE"].map((f) => (
             <button
               key={f}
@@ -116,6 +172,94 @@ export default function SupportsPage() {
           ))}
         </div>
       </div>
+
+      {/* ── Modal import CSV ───────────────────────────────────────── */}
+      {showImport && (
+        <Modal title="Importer des supports (CSV)" onClose={() => setShowImport(false)}>
+          <div className="space-y-4">
+            <p className="text-xs text-gray-500">
+              Format attendu : fichier tabulé exporté du WMS avec les colonnes{" "}
+              <span className="font-mono">N° Support | Cliliv | Nomcli | ITM 8 | Désignation | Nb Colis | Z | All | Dpl | Niv</span>
+            </p>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Type de contenant
+              </label>
+              <div className="flex gap-2">
+                {(["PALETTE", "COMBI"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setImportType(t)}
+                    className={`flex-1 py-2 rounded-lg text-sm font-bold border-2 transition-colors ${
+                      importType === t
+                        ? "bg-gray-800 text-white border-gray-800"
+                        : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Fichier CSV
+              </label>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,.txt,.tsv"
+                onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
+                className="block w-full text-sm text-gray-700 border border-gray-300 rounded-lg
+                           cursor-pointer bg-gray-50 p-2 focus:outline-none"
+              />
+            </div>
+
+            {importError && (
+              <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-2">
+                {importError}
+              </p>
+            )}
+
+            {importResult && (
+              <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-sm text-green-800 space-y-1">
+                <p className="font-bold">Import réussi ✓</p>
+                <p>{importResult.supports} support(s) créé(s)</p>
+                <p>{importResult.lignes} ligne(s) créée(s)</p>
+                <p>{importResult.produits} produit(s) créé(s)</p>
+                <p>{importResult.emplacements} emplacement(s) créé(s)</p>
+              </div>
+            )}
+
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowImport(false)}
+                className="flex-1 border border-gray-300 text-gray-700 font-medium py-2 rounded-xl hover:bg-gray-50"
+              >
+                Fermer
+              </button>
+              <button
+                type="button"
+                disabled={!importFile || importing}
+                onClick={handleImport}
+                className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2 rounded-xl
+                           disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {importing ? (
+                  <span className="animate-spin">⏳</span>
+                ) : (
+                  <Upload className="w-4 h-4" />
+                )}
+                {importing ? "Import…" : "Importer"}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">

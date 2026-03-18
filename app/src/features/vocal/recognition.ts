@@ -1,10 +1,17 @@
 /**
  * Voice features for the preparateur interface.
- * Uses the Web Speech API (Chrome/Chromium only).
- * Gracefully degrades when unavailable.
+ * TTS  : Web Speech API (speechSynthesis) — works on all modern browsers.
+ * STT  : Web Speech API (SpeechRecognition) — Chrome/Chromium desktop + Android Chrome.
+ *        Gracefully degrades when unavailable (buttons remain visible).
+ *
+ * Key design choices:
+ *  - continuous = true  → single session, no restart loop, more reliable on Android
+ *  - 300 ms delay before any restart to avoid InvalidStateError race on Android
+ *  - STT is NOT auto-started on mount: mobile browsers require a user gesture first
  */
 
-// Web Speech API types (not in standard TypeScript lib.dom.d.ts)
+// ─── Web Speech API types (not in lib.dom.d.ts) ────────────────────────────
+
 interface SpeechRecognitionResultItem {
   transcript: string;
   confidence: number;
@@ -45,14 +52,11 @@ interface SpeechRecognition extends EventTarget {
 }
 type SRConstructor = new () => SpeechRecognition;
 
-// ============================================================
-// TTS — Text-to-Speech
-// ============================================================
+// ─── TTS ───────────────────────────────────────────────────────────────────
 
-/**
- * Speaks the picking location and quantity for the current line.
- * Cancels any ongoing utterance before speaking.
- */
+let ttsSpeaking = false;
+
+/** Speaks the picking location for the current ligne. Cancels any ongoing utterance. */
 export function speakLigne(
   zone: string,
   allee: number | string,
@@ -61,360 +65,207 @@ export function speakLigne(
   quantite: number,
 ): void {
   if (typeof window === "undefined" || !window.speechSynthesis) return;
-
   const text = `Zone ${zone}, allée ${allee}, emplacement ${emplacement}, niveau ${niveau}, quantité ${quantite}`;
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "fr-FR";
-  utterance.rate = 0.9;
-  utterance.pitch = 1.0;
-  utterance.volume = 1.0;
-
-  ttsSpeaking = true;
-  utterance.onend = () => { ttsSpeaking = false; };
-  utterance.onerror = () => { ttsSpeaking = false; };
-
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utterance);
+  _speak(text, 0.9);
 }
 
-/**
- * Speaks an arbitrary message in French.
- */
+/** Speaks an arbitrary French message. */
 export function speakMessage(message: string): void {
   if (typeof window === "undefined" || !window.speechSynthesis) return;
+  _speak(message, 0.95);
+}
 
-  const utterance = new SpeechSynthesisUtterance(message);
+function _speak(text: string, rate: number): void {
+  const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "fr-FR";
-  utterance.rate = 0.95;
-
+  utterance.rate = rate;
+  utterance.pitch = 1.0;
+  utterance.volume = 1.0;
   ttsSpeaking = true;
   utterance.onend = () => { ttsSpeaking = false; };
   utterance.onerror = () => { ttsSpeaking = false; };
-
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(utterance);
 }
 
-// ============================================================
-// STT — Speech-to-Text
-// ============================================================
+// ─── STT ───────────────────────────────────────────────────────────────────
 
 type VoiceCallbacks = {
   onValider: () => void;
   onManquant: () => void;
   onRetour: () => void;
-  /** Re-speak the current picking location */
   onRepete?: () => void;
-  /** User asked for help */
   onAide?: () => void;
   onError?: (error: string) => void;
 };
 
-// Errors that cannot be recovered by restarting
-const FATAL_ERRORS = ["not-allowed", "service-not-allowed"];
-
-// Maximum consecutive network errors before giving up
+const FATAL_ERRORS = new Set(["not-allowed", "service-not-allowed"]);
 const MAX_NETWORK_ERRORS = 5;
+const RESTART_DELAY_MS = 300; // avoid InvalidStateError on Android
 
-// Tracks whether TTS is currently speaking — STT will not restart while true
-let ttsSpeaking = false;
-
-const VALIDER_KEYWORDS = ["colis pris", "validé", "ok", "oui", "valider", "suivant"];
+const VALIDER_KEYWORDS  = ["colis pris", "validé", "ok", "oui", "valider", "suivant", "pris"];
 const MANQUANT_KEYWORDS = ["manquant", "absent", "manque"];
-const RETOUR_KEYWORDS = ["retour", "précédent", "annuler"];
-const REPETE_KEYWORDS = ["répète", "répéter", "répétez", "rappelle"];
-const AIDE_KEYWORDS = ["aide", "aider", "aidez", "help"];
+const RETOUR_KEYWORDS   = ["retour", "précédent", "annuler"];
+const REPETE_KEYWORDS   = ["répète", "répéter", "répétez", "rappelle"];
+const AIDE_KEYWORDS     = ["aide", "aider", "aidez", "help"];
 
 /**
  * Starts continuous voice recognition and maps spoken keywords to actions.
- * Returns a cleanup function (call it to stop listening), or null if unavailable.
+ *
+ * IMPORTANT: must be called from a user-gesture handler (button click) on mobile.
+ * Returns a cleanup function to stop listening, or null if STT is unavailable.
  */
-export function startVoiceRecognition(
-  callbacks: VoiceCallbacks,
-): (() => void) | null {
-  console.log("[STT] startVoiceRecognition() appelé");
-
-  if (typeof window === "undefined") {
-    console.warn("[STT] window indisponible (SSR) — abandon");
-    return null;
-  }
+export function startVoiceRecognition(callbacks: VoiceCallbacks): (() => void) | null {
+  if (typeof window === "undefined") return null;
 
   const SR =
     (window as Window & { SpeechRecognition?: SRConstructor }).SpeechRecognition ??
     (window as Window & { webkitSpeechRecognition?: SRConstructor }).webkitSpeechRecognition;
 
   if (!SR) {
-    console.warn("[STT] SpeechRecognition non disponible dans ce navigateur");
-    console.log("[STT] navigator.userAgent:", navigator.userAgent);
+    console.warn("[STT] SpeechRecognition unavailable in this browser.");
     return null;
   }
 
-  console.log("[STT] SpeechRecognition disponible, création de l'instance...");
-
   const recognition = new SR();
   recognition.lang = "fr-FR";
-  recognition.continuous = false; // false = more reliable result delivery; onend auto-restarts
+  recognition.continuous = true;      // single long-running session — more stable on Android
   recognition.interimResults = false;
   recognition.maxAlternatives = 3;
 
-  console.log("[STT] config: lang=fr-FR, continuous=false, interimResults=false, maxAlternatives=3");
+  let stopped = false;
+  let fatalError = false;
+  let networkErrorCount = 0;
 
   recognition.onstart = () => {
-    console.log("[STT] ✅ onstart — reconnaissance démarrée et micro ouvert");
+    console.log("[STT] started");
   };
-
-  recognition.onaudiostart = () => {
-    console.log("[STT] 🎙️ onaudiostart — capture audio commencée");
-  };
-
-  recognition.onspeechstart = () => {
-    console.log("[STT] 🗣️ onspeechstart — parole détectée !");
-  };
-
-  recognition.onspeechend = () => {
-    console.log("[STT] ⏹️ onspeechend — fin de parole détectée");
-  };
-
-  recognition.onaudioend = () => {
-    console.log("[STT] 🔇 onaudioend — capture audio terminée");
-  };
-
-  recognition.onnomatch = (event: SpeechRecognitionEvent) => {
-    console.warn("[STT] onnomatch — audio capturé mais rien reconnu", event);
-  };
-
-
-  let fatalError = false;
-  let restartCount = 0;
-  let networkErrorCount = 0;
-  let pendingRestartDelay = 0;
 
   recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
-    console.error(`[STT] ❌ onerror — code: "${event.error}"`, event.message ?? "");
+    console.error(`[STT] error: ${event.error}`);
 
-    const diagnostics: Record<string, string> = {
-      "not-allowed":
-        "Permission micro refusée. Vérifiez les paramètres du navigateur (chrome://settings/content/microphone).",
-      "service-not-allowed":
-        "Service STT non autorisé (contexte non sécurisé HTTP? ou politique navigateur).",
-      network:
-        "Erreur réseau — la Web Speech API envoie l'audio à Google. Vérifiez la connexion et que le réseau n'est pas bloqué.",
-      "no-speech":
-        "Aucune parole détectée pendant le timeout. L'instance va redémarrer.",
-      "audio-capture":
-        "Aucun micro trouvé ou micro utilisé par une autre application.",
-      aborted:
-        "Reconnaissance interrompue (arrêt volontaire ou collision avec autre instance).",
-      "language-not-supported":
-        "La langue fr-FR n'est pas supportée — essayer en-US?",
-      "bad-grammar":
-        "Grammaire invalide (ne devrait pas arriver sans grammaire custom).",
-    };
-
-    const diag = diagnostics[event.error];
-    if (diag) console.error(`[STT]   → Diagnostic: ${diag}`);
-
-    if (FATAL_ERRORS.includes(event.error)) {
+    if (FATAL_ERRORS.has(event.error)) {
       fatalError = true;
-      console.error("[STT] ERREUR FATALE — arrêt définitif de la reconnaissance");
       callbacks.onError?.(event.error);
-    } else if (event.error === "network") {
+      return;
+    }
+
+    if (event.error === "network") {
       networkErrorCount++;
-      // Exponential backoff: 1s, 2s, 4s, 8s, then give up
-      pendingRestartDelay = Math.min(1000 * 2 ** (networkErrorCount - 1), 8000);
-      console.warn(
-        `[STT] erreur réseau #${networkErrorCount}/${MAX_NETWORK_ERRORS} — redémarrage dans ${pendingRestartDelay}ms`,
-      );
       if (networkErrorCount >= MAX_NETWORK_ERRORS) {
         fatalError = true;
-        console.error("[STT] Trop d'erreurs réseau consécutives — arrêt de la reconnaissance vocale.");
         callbacks.onError?.("network");
       }
+      return;
     }
+
+    // "no-speech" and "aborted" are non-fatal — recognition will fire onend and we restart
+    if (event.error === "aborted" || event.error === "no-speech") return;
   };
 
-  // Reset network error counter on successful result
-  const origOnResult = (event: SpeechRecognitionEvent) => {
+  recognition.onresult = (event: SpeechRecognitionEvent) => {
     networkErrorCount = 0;
-    pendingRestartDelay = 0;
 
-    console.log("[STT] onresult — résultats reçus, nb total:", event.results.length);
+    // With continuous=true, results accumulate; only read the latest final result
+    for (let i = event.results.length - 1; i >= 0; i--) {
+      const result = event.results[i];
+      if (!result.isFinal) continue;
 
-    const result = event.results[event.results.length - 1];
-    console.log("[STT] dernier résultat — isFinal:", result.isFinal);
+      const transcript = result[0].transcript.toLowerCase().trim();
+      console.log(`[STT] transcript: "${transcript}" (${Math.round(result[0].confidence * 100)}%)`);
 
-    if (!result.isFinal) {
-      console.log("[STT] résultat intermédiaire ignoré");
-      return;
-    }
-
-    for (let i = 0; i < result.length; i++) {
-      const alt = result[i];
-      console.log(`[STT]   alternative[${i}]: "${alt.transcript}" (confiance: ${Math.round(alt.confidence * 100)}%)`);
-    }
-
-    const transcript = result[0].transcript.toLowerCase().trim();
-    const confidence = Math.round(result[0].confidence * 100);
-    console.log(`[STT] ▶ transcript retenu: "${transcript}" (confiance: ${confidence}%)`);
-
-    if (VALIDER_KEYWORDS.some((w) => transcript.includes(w))) {
-      console.log("[STT] → action: VALIDER");
-      callbacks.onValider();
-    } else if (MANQUANT_KEYWORDS.some((w) => transcript.includes(w))) {
-      console.log("[STT] → action: MANQUANT");
-      callbacks.onManquant();
-    } else if (RETOUR_KEYWORDS.some((w) => transcript.includes(w))) {
-      console.log("[STT] → action: RETOUR");
-      callbacks.onRetour();
-    } else if (REPETE_KEYWORDS.some((w) => transcript.includes(w))) {
-      console.log("[STT] → action: RÉPÈTE");
-      callbacks.onRepete?.();
-    } else if (AIDE_KEYWORDS.some((w) => transcript.includes(w))) {
-      console.log("[STT] → action: AIDE");
-      callbacks.onAide?.();
-    } else {
-      console.log("[STT]   aucun mot-clé reconnu dans:", transcript);
+      if (VALIDER_KEYWORDS.some((w) => transcript.includes(w))) {
+        callbacks.onValider();
+      } else if (MANQUANT_KEYWORDS.some((w) => transcript.includes(w))) {
+        callbacks.onManquant();
+      } else if (RETOUR_KEYWORDS.some((w) => transcript.includes(w))) {
+        callbacks.onRetour();
+      } else if (REPETE_KEYWORDS.some((w) => transcript.includes(w))) {
+        callbacks.onRepete?.();
+      } else if (AIDE_KEYWORDS.some((w) => transcript.includes(w))) {
+        callbacks.onAide?.();
+      }
+      break; // handled
     }
   };
-  recognition.onresult = origOnResult;
 
-  // Restart automatically on end — but not after fatal error or while TTS is speaking
   recognition.onend = () => {
-    restartCount++;
-    console.log(`[STT] onend #${restartCount} — fatalError=${fatalError} ttsSpeaking=${ttsSpeaking} delay=${pendingRestartDelay}ms`);
-    if (fatalError) {
-      console.warn("[STT] pas de redémarrage après erreur fatale");
-      return;
-    }
+    if (stopped || fatalError) return;
 
-    const delay = pendingRestartDelay || 0;
-    pendingRestartDelay = 0;
+    // Restart with delay to let the browser fully close the previous session
+    const delay = networkErrorCount > 0
+      ? Math.min(1000 * 2 ** (networkErrorCount - 1), 8000)
+      : RESTART_DELAY_MS;
 
     const doRestart = () => {
+      if (stopped || fatalError) return;
       if (ttsSpeaking) {
-        console.log("[STT] TTS en cours — redémarrage différé...");
-        const waitAndRestart = () => {
-          if (ttsSpeaking) {
-            setTimeout(waitAndRestart, 150);
-          } else {
-            console.log("[STT] TTS terminé — redémarrage STT");
-            try { recognition.start(); } catch (e) { console.warn("[STT] échec du redémarrage différé:", e); }
-          }
-        };
-        setTimeout(waitAndRestart, 150);
+        // Wait for TTS to finish before restarting mic
+        setTimeout(doRestart, 200);
         return;
       }
-      console.log("[STT] redémarrage automatique...");
       try {
         recognition.start();
       } catch (e) {
-        console.warn("[STT] échec du redémarrage:", e);
+        console.warn("[STT] restart failed:", e);
       }
     };
 
-    if (delay > 0) {
-      setTimeout(doRestart, delay);
-    } else {
-      doRestart();
-    }
+    setTimeout(doRestart, delay);
   };
 
-  console.log("[STT] appel de recognition.start()...");
   try {
     recognition.start();
   } catch (e) {
-    console.error("[STT] exception lors de recognition.start():", e);
+    console.error("[STT] start() failed:", e);
     return null;
   }
 
   return () => {
-    console.log("[STT] cleanup — arrêt de la reconnaissance");
+    stopped = true;
     recognition.onend = null;
-    recognition.stop();
+    try { recognition.stop(); } catch (_) { /* ignore */ }
   };
 }
 
+// ─── Microphone permission helpers ─────────────────────────────────────────
+
 /**
- * Requests microphone permission via getUserMedia.
- * Must be called in response to a user gesture if permission is not yet granted.
+ * Requests microphone permission via getUserMedia (must be called from a user gesture).
  * Returns true if permission was granted.
  */
 export async function requestMicrophonePermission(): Promise<boolean> {
-  console.log("[MIC] requestMicrophonePermission() — demande getUserMedia...");
-
-  if (typeof navigator === "undefined") {
-    console.warn("[MIC] navigator indisponible (SSR)");
-    return false;
-  }
-
-  if (!navigator.mediaDevices?.getUserMedia) {
-    console.warn("[MIC] navigator.mediaDevices.getUserMedia indisponible");
-    console.log("[MIC] navigator.mediaDevices:", navigator.mediaDevices);
-    return false;
-  }
-
+  if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) return false;
   try {
-    console.log("[MIC] appel getUserMedia({ audio: true })...");
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const tracks = stream.getTracks();
-    console.log(`[MIC] ✅ permission accordée — ${tracks.length} piste(s) audio obtenue(s)`);
-    tracks.forEach((t, i) => {
-      console.log(`[MIC]   track[${i}]: label="${t.label}", kind=${t.kind}, state=${t.readyState}`);
-      t.stop();
-    });
-    console.log("[MIC] pistes arrêtées (on avait juste besoin de la permission)");
+    stream.getTracks().forEach((t) => t.stop());
     return true;
-  } catch (err) {
-    if (err instanceof DOMException) {
-      console.error(`[MIC] ❌ DOMException: name=${err.name}, message="${err.message}"`);
-      if (err.name === "NotAllowedError") {
-        console.error("[MIC] → Permission refusée par l'utilisateur ou bloquée par le navigateur");
-      } else if (err.name === "NotFoundError") {
-        console.error("[MIC] → Aucun micro trouvé sur cet appareil");
-      } else if (err.name === "NotReadableError") {
-        console.error("[MIC] → Micro trouvé mais inaccessible (utilisé par autre app?)");
-      } else if (err.name === "SecurityError") {
-        console.error("[MIC] → Contexte non sécurisé (HTTP au lieu de HTTPS ?)");
-      }
-    } else {
-      console.error("[MIC] ❌ erreur inconnue:", err);
-    }
+  } catch {
     return false;
   }
 }
 
 /**
- * Returns the current microphone permission state without prompting the user.
+ * Returns the current microphone permission state without prompting.
  * Returns "unknown" if the Permissions API is unavailable.
  */
 export async function getMicrophonePermissionState(): Promise<"granted" | "denied" | "unknown"> {
-  console.log("[MIC] getMicrophonePermissionState()...");
-
-  if (typeof navigator === "undefined" || !navigator.permissions) {
-    console.warn("[MIC] Permissions API indisponible — retour 'unknown'");
-    return "unknown";
-  }
-
+  if (typeof navigator === "undefined" || !navigator.permissions) return "unknown";
   try {
     const result = await navigator.permissions.query({ name: "microphone" as PermissionName });
-    console.log(`[MIC] permission state: "${result.state}"`);
     if (result.state === "granted") return "granted";
     if (result.state === "denied") return "denied";
     return "unknown";
-  } catch (e) {
-    console.warn("[MIC] permissions.query() a échoué:", e);
+  } catch {
     return "unknown";
   }
 }
 
-/**
- * Returns true if the Web Speech API (STT) is available in this browser.
- */
+/** Returns true if SpeechRecognition is available in this browser. */
 export function isSpeechRecognitionAvailable(): boolean {
   if (typeof window === "undefined") return false;
   return !!(
     (window as Window & { SpeechRecognition?: unknown }).SpeechRecognition ??
-    (window as Window & { webkitSpeechRecognition?: unknown })
-      .webkitSpeechRecognition
+    (window as Window & { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition
   );
 }

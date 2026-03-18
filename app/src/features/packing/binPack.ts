@@ -14,107 +14,21 @@ export type ColisPlace = PackingColis & {
   z: number;
 };
 
-type FreeSpace = {
-  x: number;
-  y: number;
-  z: number;
-  dx: number;
-  dy: number;
-  dz: number;
-};
+// Coordinate system: x = palette width (left→right), y = vertical (up), z = palette depth (front→back)
 
-// Coordinate system: x = palette width, y = vertical (height), z = palette depth
+const EPS = 0.01;
 
-const EPS = 1e-6;
-const MIN_SUPPORT_RATIO = 0.8;
-
-type Rect = { x: number; z: number; dx: number; dz: number };
-
-function xzIntersection(
-  ax: number,
-  az: number,
-  adx: number,
-  adz: number,
-  bx: number,
-  bz: number,
-  bdx: number,
-  bdz: number,
-): Rect | null {
-  const ix = Math.max(ax, bx);
-  const iz = Math.max(az, bz);
-  const idx = Math.min(ax + adx, bx + bdx) - ix;
-  const idz = Math.min(az + adz, bz + bdz) - iz;
-  if (idx <= 0 || idz <= 0) return null;
-  return { x: ix, z: iz, dx: idx, dz: idz };
-}
-
-function pointInRects(cx: number, cz: number, rects: Rect[]): boolean {
-  return rects.some(
-    (r) =>
-      cx >= r.x - EPS &&
-      cx <= r.x + r.dx + EPS &&
-      cz >= r.z - EPS &&
-      cz <= r.z + r.dz + EPS,
-  );
-}
-
-function isStable(
-  px: number,
-  py: number,
-  pz: number,
-  bw: number,
-  bd: number,
-  placed: ColisPlace[],
-): boolean {
-  if (py < EPS) return true;
-
-  const aBase = bw * bd;
-  const needed = MIN_SUPPORT_RATIO * aBase;
-  let aSupport = 0;
-  const supportRects: Rect[] = [];
-
-  for (const b of placed) {
-    if (Math.abs(b.y + b.hauteurCm - py) < EPS) {
-      const inter = xzIntersection(
-        px,
-        pz,
-        bw,
-        bd,
-        b.x,
-        b.z,
-        b.largeurCm,
-        b.longueurCm,
-      );
-      if (inter) {
-        aSupport += inter.dx * inter.dz;
-        supportRects.push(inter);
-      }
-    }
-  }
-
-  if (aSupport < needed - EPS) return false;
-
-  const cx = px + bw / 2;
-  const cz = pz + bd / 2;
-  return pointInRects(cx, cz, supportRects);
-}
-
-function compareScore(
-  ay: number,
-  avol: number,
-  az: number,
-  ax: number,
-  by: number,
-  bvol: number,
-  bz: number,
-  bx: number,
-): number {
-  if (Math.abs(ay - by) > EPS) return ay - by;
-  if (Math.abs(avol - bvol) > EPS) return avol - bvol;
-  if (Math.abs(az - bz) > EPS) return az - bz;
-  return ax - bx;
-}
-
+/**
+ * Shelf-first 3D bin-packing algorithm.
+ *
+ * Strategy:
+ *  - Items are sorted by height desc (tallest first → stable base layers)
+ *  - Items are placed left-to-right in the current row
+ *  - When an item doesn't fit in the remaining row width  → start a new row (advance Z)
+ *  - When an item doesn't fit in the remaining depth     → start a new shelf (advance Y)
+ *  - Both orientations (normal + 90° rotation on XZ) are tried to maximise fit
+ *  - Every item is always placed (no stability rejection) — the view is a visual guide
+ */
 export function packColis(
   colis: PackingColis[],
   contenant: { largeurCm: number; longueurCm: number },
@@ -123,6 +37,7 @@ export function packColis(
   const W = contenant.largeurCm;
   const D = contenant.longueurCm;
 
+  // Expand items by their quantity
   const instances: PackingColis[] = [];
   for (const item of colis) {
     for (let q = 0; q < Math.max(1, item.quantite); q++) {
@@ -133,114 +48,68 @@ export function packColis(
   if (!options?.preserveOrder) {
     instances.sort(
       (a, b) =>
-        b.largeurCm * b.hauteurCm * b.longueurCm -
-        a.largeurCm * a.hauteurCm * a.longueurCm,
+        b.hauteurCm - a.hauteurCm ||
+        b.largeurCm * b.longueurCm - a.largeurCm * a.longueurCm,
     );
   }
 
-  const freeSpaces: FreeSpace[] = [
-    { x: 0, y: 0, z: 0, dx: W, dy: Infinity, dz: D },
-  ];
   const placed: ColisPlace[] = [];
+  let shelfY = 0;  // Y of the current shelf bottom
+  let shelfH = 0;  // max item height in current shelf
+  let rowZ = 0;    // Z offset of the current row
+  let rowD = 0;    // max item depth  in current row
+  let curX = 0;    // current X cursor
 
   for (const box of instances) {
-    const { largeurCm: L, longueurCm: Lo, hauteurCm: H } = box;
+    let w = box.largeurCm;
+    let d = box.longueurCm;
+    const h = box.hauteurCm;
 
-    const orientations: [number, number][] =
-      Math.abs(L - Lo) < EPS
-        ? [[L, Lo]]
-        : [
-            [L, Lo],
-            [Lo, L],
-          ];
+    // Try rotating if item doesn't fit in remaining row width but would fit rotated
+    if (curX + w > W + EPS && curX + d <= W + EPS) {
+      [w, d] = [d, w];
+    }
 
-    let bestScore: [number, number, number, number] | null = null;
-    let bestX = 0,
-      bestY = 0,
-      bestZ = 0;
-    let bestBw = L,
-      bestBd = Lo;
-    let bestSpaceIdx = -1;
-
-    for (const [bw, bd] of orientations) {
-      for (let si = 0; si < freeSpaces.length; si++) {
-        const s = freeSpaces[si];
-        if (bw > s.dx + EPS || H > s.dy + EPS || bd > s.dz + EPS) continue;
-
-        if (!isStable(s.x, s.y, s.z, bw, bd, placed)) continue;
-
-        const remainingVol = s.dx * Math.min(s.dy, 10000) * s.dz - bw * H * bd;
-        const score: [number, number, number, number] = [
-          s.y,
-          remainingVol,
-          s.z,
-          s.x,
-        ];
-
-        if (
-          bestScore === null ||
-          compareScore(
-            score[0],
-            score[1],
-            score[2],
-            score[3],
-            bestScore[0],
-            bestScore[1],
-            bestScore[2],
-            bestScore[3],
-          ) < 0
-        ) {
-          bestScore = score;
-          bestX = s.x;
-          bestY = s.y;
-          bestZ = s.z;
-          bestBw = bw;
-          bestBd = bd;
-          bestSpaceIdx = si;
-        }
+    // Start a new row if item still doesn't fit in remaining width
+    if (curX + w > W + EPS) {
+      rowZ += rowD;
+      rowD = 0;
+      curX = 0;
+      // Re-evaluate best orientation for the new row
+      w = box.largeurCm;
+      d = box.longueurCm;
+      if (w > W + EPS && d <= W + EPS) {
+        [w, d] = [d, w];
       }
     }
 
-    if (bestScore === null) continue;
-
-    const s = freeSpaces[bestSpaceIdx];
-    const newSpaces: FreeSpace[] = [
-      {
-        x: bestX + bestBw,
-        y: s.y,
-        z: s.z,
-        dx: s.dx - bestBw,
-        dy: s.dy,
-        dz: s.dz,
-      },
-      {
-        x: s.x,
-        y: s.y,
-        z: bestZ + bestBd,
-        dx: bestBw,
-        dy: s.dy,
-        dz: s.dz - bestBd,
-      },
-      {
-        x: bestX,
-        y: bestY + H,
-        z: bestZ,
-        dx: bestBw,
-        dy: s.dy - H,
-        dz: bestBd,
-      },
-    ].filter((ns) => ns.dx > EPS && ns.dy > EPS && ns.dz > EPS);
-
-    freeSpaces.splice(bestSpaceIdx, 1, ...newSpaces);
+    // Start a new shelf if item doesn't fit in remaining depth
+    if (rowZ + d > D + EPS) {
+      shelfY += shelfH;
+      shelfH = 0;
+      rowZ = 0;
+      rowD = 0;
+      curX = 0;
+      // Re-evaluate best orientation for the new shelf
+      w = box.largeurCm;
+      d = box.longueurCm;
+      if (w > W + EPS && d <= W + EPS) {
+        [w, d] = [d, w];
+      }
+    }
 
     placed.push({
       ...box,
-      largeurCm: bestBw,
-      longueurCm: bestBd,
-      x: bestX,
-      y: bestY,
-      z: bestZ,
+      largeurCm: w,
+      longueurCm: d,
+      x: curX,
+      y: shelfY,
+      z: rowZ,
     });
+
+    curX += w;
+    rowD = Math.max(rowD, d);
+    shelfH = Math.max(shelfH, h);
   }
 
   return placed;

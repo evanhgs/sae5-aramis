@@ -41,10 +41,7 @@ test:
   script:
     - npm run test:run
 
-  coverage:
-    # Affiche le coverage dans la MR si vitest est configuré avec coverage
-    # sinon commenter cette section
-    report_regex: 'All files[^|]*\|[^|]*\s+([\d\.]+)'
+  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
 
   rules:
     # Toujours lancer les tests : sur chaque push de branche + chaque MR
@@ -75,7 +72,7 @@ deploy_production:
 
   environment:
     name: production
-    url: https://$CI_PROJECT_NAME.vercel.app   # adapter à l'URL réelle
+    url: https://saearamis.vercel.app/  
 
   rules:
     # Déployer uniquement sur la branche main, après que les tests aient passé

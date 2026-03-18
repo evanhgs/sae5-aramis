@@ -8,6 +8,13 @@
       "when": 1772031614777,
       "tag": "0000_jazzy_spitfire",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1773828908476,
+      "tag": "0001_fantastic_whizzer",
+      "breakpoints": true
     }
   ]
 }

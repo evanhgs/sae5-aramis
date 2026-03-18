@@ -456,15 +456,35 @@ const TraitementPage = () => {
         />
       )}
 
-      <div className="flex flex-col md:flex-row gap-4 w-full h-full">
+      <div className="grid grid-rows-[minmax(200px,38dvh)_minmax(0,1fr)] lg:flex lg:flex-row gap-3 md:gap-4 w-full h-full max-h-full min-h-0 overflow-hidden">
+        {/* ── Colonne droite : palette 3D (mobile en haut, desktop à droite) ── */}
+        <div className="order-1 lg:order-2 flex lg:flex lg:flex-[45] flex-col rounded-2xl overflow-hidden border-4 border-orange-400 bg-gray-100 dark:bg-gray-900 h-full min-h-0 lg:h-auto lg:min-h-[400px] lg:shrink lg:min-w-0">
+          <div className="px-4 pt-3 pb-2 bg-orange-500 text-white">
+            <p className="text-sm font-bold uppercase tracking-wide">
+              Placement sur palette
+            </p>
+            <p className="text-xs opacity-80 font-mono truncate">
+              {current.designation} — {current.largeurCm}×{current.longueurCm}×
+              {current.hauteurCm} cm
+            </p>
+          </div>
+          <div className="flex-1 min-h-0">
+            <SupportViewer3D
+              packed={packedActive}
+              contenant={CONTENANTS[typeContenant]}
+              currentLigneId={current.id}
+            />
+          </div>
+        </div>
+
         {/* ── Colonne gauche : picking ─────────────────────────────── */}
-        <div className="flex-1 md:flex-[55] bg-white dark:bg-gray-800 border-4 border-gray-800 rounded-2xl p-4 md:p-6 shadow-lg flex flex-col gap-4">
+        <div className="order-2 lg:order-1 flex-1 lg:flex-[55] min-h-0 bg-white dark:bg-gray-800 border-4 border-gray-800 rounded-2xl p-3 md:p-4 lg:p-6 shadow-lg flex flex-col gap-2 md:gap-3 lg:gap-4 overflow-hidden">
           {/* Header: counters + voice */}
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-3">
-              <Package className="w-8 h-8 md:w-10 md:h-10 flex-shrink-0" />
+              <Package className="w-7 h-7 md:w-8 md:h-8 lg:w-10 lg:h-10 flex-shrink-0" />
               <div>
-                <h1 className="text-lg md:text-2xl font-bold text-gray-900 dark:text-white leading-tight">
+                <h1 className="text-base md:text-lg lg:text-2xl font-bold text-gray-900 dark:text-white leading-tight">
                   Colis {currentIndex + 1}/{lignes.length}
                 </h1>
                 <p className="text-xs md:text-sm text-gray-500 dark:text-gray-400">
@@ -513,15 +533,15 @@ const TraitementPage = () => {
 
           {/* Previous colis */}
           {prev && (
-            <div className="bg-gray-100 dark:bg-gray-700 rounded-xl p-3 border-2 border-gray-200 dark:border-gray-600 opacity-60">
-              <p className="text-xs font-semibold text-gray-500 uppercase mb-1">
+            <div className="hidden md:block bg-gray-100 dark:bg-gray-700 rounded-xl p-2 lg:p-3 border-2 border-gray-200 dark:border-gray-600 opacity-60">
+              <p className="text-[10px] lg:text-xs font-semibold text-gray-500 uppercase mb-1">
                 Précédent
               </p>
-              <p className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
+              <p className="text-xs lg:text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
                 {prev.designation}
               </p>
               {prev.position?.zone && (
-                <p className="text-sm text-gray-500 dark:text-gray-400 font-mono">
+                <p className="text-xs text-gray-500 dark:text-gray-400 font-mono truncate">
                   {prev.position.zone}-{prev.position.allee}-
                   {prev.position.emplacement}-{prev.position.niveau}
                 </p>
@@ -530,36 +550,36 @@ const TraitementPage = () => {
           )}
 
           {/* Current colis — orange, large */}
-          <div className="bg-orange-500 text-white rounded-2xl p-6 md:p-8 shadow-inner">
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-sm font-bold uppercase tracking-wide opacity-80">
-                En cours
-              </p>
-              <span className="bg-white/20 rounded-full px-3 py-1 text-sm font-bold">
-                Qté : {current.quantitePrevue}
-              </span>
-            </div>
-            <div className="text-center">
-              <p className="text-4xl md:text-5xl font-bold font-mono tracking-widest mb-2">
+          <div className="flex-1 min-h-0 bg-orange-500 text-white rounded-2xl p-3 md:p-4 lg:p-8 shadow-inner flex flex-col justify-center">
+            <p className="text-sm font-bold uppercase tracking-wide opacity-80 mb-2">
+              En cours
+            </p>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <p className="text-lg md:text-2xl lg:text-5xl font-bold font-mono tracking-widest truncate">
                 {current.position?.zone
                   ? `${current.position.zone}-${current.position.allee}-${current.position.emplacement}-${current.position.niveau}`
                   : "—"}
               </p>
-              <p className="text-lg opacity-90 mt-2">{current.designation}</p>
+              <span className="shrink-0 bg-white/20 rounded-full px-2 md:px-3 py-1 text-xs md:text-sm font-bold">
+                Qté : {current.quantitePrevue}
+              </span>
+            </div>
+            <div className="text-center">
+              <p className="text-xs md:text-sm lg:text-lg opacity-90 mt-2 truncate">{current.designation}</p>
             </div>
           </div>
 
           {/* Next colis */}
           {next && (
-            <div className="bg-gray-100 dark:bg-gray-700 rounded-xl p-3 border-2 border-gray-200 dark:border-gray-600 opacity-60">
-              <p className="text-xs font-semibold text-gray-500 uppercase mb-1">
+            <div className="hidden md:block bg-gray-100 dark:bg-gray-700 rounded-xl p-2 lg:p-3 border-2 border-gray-200 dark:border-gray-600 opacity-60">
+              <p className="text-[10px] lg:text-xs font-semibold text-gray-500 uppercase mb-1">
                 Suivant
               </p>
-              <p className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
+              <p className="text-xs lg:text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
                 {next.designation}
               </p>
               {next.position?.zone && (
-                <p className="text-sm text-gray-500 dark:text-gray-400 font-mono">
+                <p className="text-xs text-gray-500 dark:text-gray-400 font-mono truncate">
                   {next.position.zone}-{next.position.allee}-
                   {next.position.emplacement}-{next.position.niveau}
                 </p>
@@ -568,15 +588,15 @@ const TraitementPage = () => {
           )}
 
           {/* Action buttons */}
-          <div className="grid grid-cols-3 gap-3 mt-auto">
+          <div className="grid grid-cols-3 gap-2 md:gap-3 mt-auto shrink-0">
             <button
               type="button"
               onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
               disabled={currentIndex === 0}
               className="bg-red-600 hover:bg-red-700 active:bg-red-800 disabled:bg-gray-300 disabled:cursor-not-allowed
-                         text-white text-lg md:text-2xl font-bold px-4 py-4 rounded-xl border-2 border-red-800
+                         text-white text-base md:text-lg lg:text-2xl font-bold px-2 md:px-4 py-3 md:py-4 rounded-xl border-2 border-red-800
                          hover:scale-[1.02] active:scale-[0.98] transition-all touch-manipulation
-                         min-h-[80px] md:min-h-[100px]"
+                         min-h-[52px] md:min-h-[58px] lg:min-h-[100px]"
             >
               ← Retour
             </button>
@@ -584,10 +604,10 @@ const TraitementPage = () => {
             <button
               type="button"
               onClick={() => setShowManquantModal(true)}
-              className="bg-cyan-400 hover:bg-cyan-500 active:bg-cyan-600 text-black text-lg md:text-2xl
-                         font-bold px-4 py-4 rounded-xl border-2 border-cyan-600
+              className="bg-cyan-400 hover:bg-cyan-500 active:bg-cyan-600 text-black text-base md:text-lg lg:text-2xl
+                         font-bold px-2 md:px-4 py-3 md:py-4 rounded-xl border-2 border-cyan-600
                          hover:scale-[1.02] active:scale-[0.98] transition-all touch-manipulation
-                         min-h-[80px] md:min-h-[100px]"
+                         min-h-[52px] md:min-h-[58px] lg:min-h-[100px]"
             >
               Manquant
             </button>
@@ -595,33 +615,13 @@ const TraitementPage = () => {
             <button
               type="button"
               onClick={() => updateStatut("TERMINE")}
-              className="bg-green-500 hover:bg-green-600 active:bg-green-700 text-white text-lg md:text-2xl
-                         font-bold px-4 py-4 rounded-xl border-2 border-green-700
+              className="bg-green-500 hover:bg-green-600 active:bg-green-700 text-white text-base md:text-lg lg:text-2xl
+                         font-bold px-2 md:px-4 py-3 md:py-4 rounded-xl border-2 border-green-700
                          hover:scale-[1.02] active:scale-[0.98] transition-all touch-manipulation
-                         min-h-[80px] md:min-h-[100px]"
+                         min-h-[52px] md:min-h-[58px] lg:min-h-[100px]"
             >
               Valider ✓
             </button>
-          </div>
-        </div>
-
-        {/* ── Colonne droite : palette 3D (placement du colis) ────────── */}
-        <div className="hidden md:flex md:flex-[45] flex-col rounded-2xl overflow-hidden border-4 border-orange-400 bg-gray-100 dark:bg-gray-900 min-h-[400px]">
-          <div className="px-4 pt-3 pb-2 bg-orange-500 text-white">
-            <p className="text-sm font-bold uppercase tracking-wide">
-              Placement sur palette
-            </p>
-            <p className="text-xs opacity-80 font-mono">
-              {current.designation} — {current.largeurCm}×{current.longueurCm}×
-              {current.hauteurCm} cm
-            </p>
-          </div>
-          <div className="flex-1">
-            <SupportViewer3D
-              packed={packedActive}
-              contenant={CONTENANTS[typeContenant]}
-              currentLigneId={current.id}
-            />
           </div>
         </div>
       </div>

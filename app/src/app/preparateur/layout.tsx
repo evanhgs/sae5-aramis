@@ -12,7 +12,7 @@ export default function PreparateurLayout({
     const { user, logout } = useAuth();
     return (
         <PreparateurRoutes>
-            <div className="min-h-screen bg-gray-100 dark:bg-gray-700 flex flex-col">
+            <div className="h-dvh overflow-hidden bg-gray-100 dark:bg-gray-700 flex flex-col">
 
                 <header className="bg-gray-900 text-white border-b-4 border-yellow-400 px-4 md:px-8 py-3 shadow-lg flex-shrink-0">
                     <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
@@ -53,7 +53,7 @@ export default function PreparateurLayout({
                     </div>
                 </header>
 
-                <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 overflow-hidden">
+                <main className="flex-1 min-h-0 max-w-7xl w-full mx-auto p-2 md:p-6 overflow-hidden">
                     {children}
                 </main>
 

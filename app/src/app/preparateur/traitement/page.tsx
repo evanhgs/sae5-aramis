@@ -128,7 +128,12 @@ const TraitementPage = () => {
     if (!lignes.length) return [];
     const contenant = CONTENANTS[typeContenant];
     const colisData: PackingColis[] = lignes
-      .filter((l) => l.statut === "TERMINE" || l.id === currentId)
+      .filter(
+        (l) =>
+          l.statut === "TERMINE" ||
+          (l.statut === "MANQUANT" && l.quantitePreparee > 0) ||
+          l.id === currentId,
+      )
       .map((l) => ({
         id: l.id,
         designation: l.designation,

@@ -157,7 +157,11 @@ const TraitementPage = () => {
     if (!lignes.length) return [];
     const contenant = CONTENANTS[typeContenant];
     const colisData: PackingColis[] = lignes
-      .filter((l) => l.statut === "TERMINE")
+      .filter(
+        (l) =>
+          l.statut === "TERMINE" ||
+          (l.statut === "MANQUANT" && l.quantitePreparee > 0),
+      )
       .map((l) => ({
         id: l.id,
         designation: l.designation,
@@ -165,7 +169,7 @@ const TraitementPage = () => {
         longueurCm: Math.max(parseFloat(l.longueurCm ?? "10") || 10, 1),
         hauteurCm: Math.max(parseFloat(l.hauteurCm ?? "10") || 10, 1),
         quantite: l.quantitePreparee > 0 ? l.quantitePreparee : 1,
-        statut: "TERMINE" as const,
+        statut: l.statut === "MANQUANT" ? ("MANQUANT" as const) : ("TERMINE" as const),
       }));
     return packColis(colisData, contenant, { preserveOrder: true });
   }, [lignes, typeContenant]);

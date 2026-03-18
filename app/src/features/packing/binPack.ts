@@ -112,5 +112,28 @@ export function packColis(
     shelfH = Math.max(shelfH, h);
   }
 
+  // Gravity settle: drop each item to rest on what is actually below it.
+  // The shelf algorithm assigns a uniform Y per shelf, but items in a shelf
+  // can be in different rows (different Z ranges). Items at the border between
+  // two rows on the shelf above may have a shorter item below them, causing a
+  // visual gap. This pass computes the true resting Y for each item.
+  for (let i = 0; i < placed.length; i++) {
+    const item = placed[i];
+    let restY = 0;
+    for (let j = 0; j < i; j++) {
+      const below = placed[j]; // already settled
+      const overlapX =
+        item.x < below.x + below.largeurCm - EPS &&
+        item.x + item.largeurCm > below.x + EPS;
+      const overlapZ =
+        item.z < below.z + below.longueurCm - EPS &&
+        item.z + item.longueurCm > below.z + EPS;
+      if (overlapX && overlapZ) {
+        restY = Math.max(restY, below.y + below.hauteurCm);
+      }
+    }
+    placed[i] = { ...placed[i], y: restY };
+  }
+
   return placed;
 }

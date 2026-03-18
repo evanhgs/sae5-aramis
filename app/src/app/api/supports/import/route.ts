@@ -46,9 +46,9 @@ function parseCsv(text: string): CsvRow[] {
 
   if (lines.length < 2) return [];
 
-  // Detect separator: tab if multiple tabs found, otherwise spaces
+  // Detect separator: tab, semicolon, or multiple spaces
   const header = lines[0];
-  const sep = header.includes("\t") ? /\t/ : /\s{2,}/;
+  const sep = header.includes("\t") ? /\t/ : header.includes(";") ? /;/ : /\s{2,}/;
 
   const headers = header.split(sep).map((h) => h.trim());
 

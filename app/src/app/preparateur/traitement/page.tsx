@@ -119,6 +119,15 @@ const TraitementPage = () => {
     "unknown" | "granted" | "denied"
   >("unknown");
   const [showManquantModal, setShowManquantModal] = useState(false);
+  const [transcript, setTranscript] = useState<string | null>(null);
+  const transcriptTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // State machine for voice-driven missing quantity
+  const awaitingManquantQtyRef = useRef(false);
+  const [awaitingManquantQty, setAwaitingManquantQty] = useState(false);
+  const manquantQtyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   // Support counter (n° / total)
   const [allSupports, setAllSupports] = useState<SupportRequest[]>([]);
 
@@ -169,7 +178,10 @@ const TraitementPage = () => {
         longueurCm: Math.max(parseFloat(l.longueurCm ?? "10") || 10, 1),
         hauteurCm: Math.max(parseFloat(l.hauteurCm ?? "10") || 10, 1),
         quantite: l.quantitePreparee > 0 ? l.quantitePreparee : 1,
-        statut: l.statut === "MANQUANT" ? ("MANQUANT" as const) : ("TERMINE" as const),
+        statut:
+          l.statut === "MANQUANT"
+            ? ("MANQUANT" as const)
+            : ("TERMINE" as const),
       }));
     return packColis(colisData, contenant, { preserveOrder: true });
   }, [lignes, typeContenant]);
@@ -250,9 +262,49 @@ const TraitementPage = () => {
         updateStatutRef.current("TERMINE");
       },
       onManquant: () => {
-        setShowManquantModal(true);
+        // Two-step flow: announce then wait for a spoken number
+        awaitingManquantQtyRef.current = true;
+        setAwaitingManquantQty(true);
+        speakMessage("Combien de colis manquent ?");
+
+        // Auto-cancel after 15s if no number received
+        if (manquantQtyTimeoutRef.current)
+          clearTimeout(manquantQtyTimeoutRef.current);
+        manquantQtyTimeoutRef.current = setTimeout(() => {
+          if (awaitingManquantQtyRef.current) {
+            awaitingManquantQtyRef.current = false;
+            setAwaitingManquantQty(false);
+            speakMessage("Annulé.");
+          }
+        }, 15000);
+      },
+      onNumber: (n) => {
+        if (!awaitingManquantQtyRef.current) return;
+        if (manquantQtyTimeoutRef.current)
+          clearTimeout(manquantQtyTimeoutRef.current);
+        awaitingManquantQtyRef.current = false;
+        setAwaitingManquantQty(false);
+        updateStatutRef.current("MANQUANT", n);
+      },
+      onTranscript: (text) => {
+        setTranscript(text);
+        if (transcriptTimerRef.current)
+          clearTimeout(transcriptTimerRef.current);
+        transcriptTimerRef.current = setTimeout(
+          () => setTranscript(null),
+          2500,
+        );
       },
       onRetour: () => {
+        // Cancel awaiting qty mode first if active
+        if (awaitingManquantQtyRef.current) {
+          awaitingManquantQtyRef.current = false;
+          setAwaitingManquantQty(false);
+          if (manquantQtyTimeoutRef.current)
+            clearTimeout(manquantQtyTimeoutRef.current);
+          speakMessage("Annulé.");
+          return;
+        }
         setCurrentIndex((i) => Math.max(0, i - 1));
       },
       onRepete: () => {
@@ -289,6 +341,9 @@ const TraitementPage = () => {
       sttCleanupRef.current?.();
       sttCleanupRef.current = null;
       setVoiceActive(false);
+      if (transcriptTimerRef.current) clearTimeout(transcriptTimerRef.current);
+      if (manquantQtyTimeoutRef.current)
+        clearTimeout(manquantQtyTimeoutRef.current);
     };
   }, [startSTT]);
 
@@ -320,7 +375,10 @@ const TraitementPage = () => {
         quantitePreparee:
           statut === "TERMINE"
             ? updated[idx].quantitePrevue
-            : Math.max(0, updated[idx].quantitePrevue - (quantiteManquante ?? 0)),
+            : Math.max(
+                0,
+                updated[idx].quantitePrevue - (quantiteManquante ?? 0),
+              ),
       };
       setLignes(updated);
 
@@ -565,7 +623,9 @@ const TraitementPage = () => {
               </span>
             </div>
             <div className="text-center">
-              <p className="text-xs md:text-sm lg:text-lg opacity-90 mt-2 truncate">{current.designation}</p>
+              <p className="text-xs md:text-sm lg:text-lg opacity-90 mt-2 truncate">
+                {current.designation}
+              </p>
             </div>
           </div>
 
@@ -584,6 +644,20 @@ const TraitementPage = () => {
                   {next.position.emplacement}-{next.position.niveau}
                 </p>
               )}
+            </div>
+          )}
+
+          {/* Voice transcript banner */}
+          {transcript && (
+            <div className="bg-black/70 text-white text-sm rounded-lg px-3 py-2 text-center shrink-0">
+              🎤 {transcript}
+            </div>
+          )}
+
+          {/* Awaiting missing quantity indicator */}
+          {awaitingManquantQty && (
+            <div className="bg-cyan-500/90 text-black text-sm font-bold rounded-lg px-3 py-2 text-center shrink-0 animate-pulse">
+              Dites le nombre de colis manquants…
             </div>
           )}
 

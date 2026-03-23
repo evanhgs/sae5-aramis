@@ -80,43 +80,6 @@
   - Deux tableaux : aujourd'hui vs antérieurs
   - Colonnes : produit, qté manquante (badge rouge), qté prévue, support, préparateur, date
 
-  ---
-  Infrastructure & Transverse
-
-  API REST (Next.js Route Handlers)
-
-  ┌───────────────────────────────────┬─────────────────────────────────────────────────┐
-  │             Endpoint              │                  Ce qu'il fait                  │
-  ├───────────────────────────────────┼─────────────────────────────────────────────────┤
-  │ POST /api/login/preparateur       │ Auth code seul                                  │
-  ├───────────────────────────────────┼─────────────────────────────────────────────────┤
-  │ POST /api/login/superviseur       │ Auth code + password                            │
-  ├───────────────────────────────────┼─────────────────────────────────────────────────┤
-  │ GET /api/me                       │ User depuis JWT                                 │
-  ├───────────────────────────────────┼─────────────────────────────────────────────────┤
-  │ GET/POST /api/users               │ CRUD utilisateurs                               │
-  ├───────────────────────────────────┼─────────────────────────────────────────────────┤
-  │ PUT/DELETE /api/users/[code]      │ Update/delete user                              │
-  ├───────────────────────────────────┼─────────────────────────────────────────────────┤
-  │ GET/POST /api/supports            │ Liste + création supports                       │
-  ├───────────────────────────────────┼─────────────────────────────────────────────────┤
-  │ GET/PUT/DELETE /api/supports/[id] │ Support unique                                  │
-  ├───────────────────────────────────┼─────────────────────────────────────────────────┤
-  │ GET /api/support/actif            │ Support EN_COURS du préparateur + lignes triées │
-  ├───────────────────────────────────┼─────────────────────────────────────────────────┤
-  │ POST /api/support/update-ligne    │ Valider/déclarer manquant une ligne             │
-  ├───────────────────────────────────┼─────────────────────────────────────────────────┤
-  │ POST /api/support/terminer        │ Terminer un support                             │
-  ├───────────────────────────────────┼─────────────────────────────────────────────────┤
-  │ GET/POST/PUT/DELETE /api/produits │ CRUD produits                                   │
-  ├───────────────────────────────────┼─────────────────────────────────────────────────┤
-  │ GET /api/commandes                │ Liste commandes                                 │
-  ├───────────────────────────────────┼─────────────────────────────────────────────────┤
-  │ GET /api/stats                    │ Stats du jour par préparateur                   │
-  ├───────────────────────────────────┼─────────────────────────────────────────────────┤
-  │ GET /api/lignes/manquants         │ Toutes les lignes MANQUANT                      │
-  └───────────────────────────────────┴─────────────────────────────────────────────────┘
-
   Base de données (Drizzle + PostgreSQL)
 
   Tables : utilisateur, emplacement, produit, client, quai, commande, support, ligneSupport,
@@ -129,12 +92,16 @@
 
   - Superviseur : 001 / aramis2026
   - Préparateurs : 012 (Martin), 034 (Dubois), 078 (Nguyen)
-  - 2 supports avec lignes (prêts à tester le workflow complet)
+  - 2 supports avec lignes pour tester le workflow
 
   ---
-  Ce qui n'est pas encore implémenté
+  Ce qui a été ajouté dernièrement
 
   - Import commandes depuis Excel (F-SUP-06)
   - Guide étape par étape aide à la création support (F-PREP-09 / F-SUP-09)
-  - Mutations commandes côté superviseur (POST/PUT/DELETE)
-  - Historique de préparation (table existante mais non exposée en API)
+
+
+## Plus value de l'appli 
+
+Modélisation du support 3d avec algorithme de trie 
+Vocalisation des commandes

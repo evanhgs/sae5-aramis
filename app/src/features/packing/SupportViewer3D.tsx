@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import type { ColisPlace } from "./binPack";
 
-const SCALE = 0.05;
+const SCALE = 0.1;
 
 const COLOR_TERMINE = 0xd4b896; // beige
 const COLOR_MANQUANT = 0xef4444; // red

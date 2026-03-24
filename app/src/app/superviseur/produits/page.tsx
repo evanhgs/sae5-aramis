@@ -15,7 +15,7 @@ type Produit = {
   niveau: string | null;
 };
 
-type FormState = { codeProduit: string; designation: string; hauteurCm: string; longueurCm: string; largeurCm: string; stockDisponible: string };
+type FormState = { codeProduit: string; designation: string; hauteurCm: string; longueurCm: string; largeurCm: string; stockDisponible: string; zone: string; allee: string; numeroEmplacement: string; niveau: string };
 
 function getHeaders() {
   return { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token") ?? ""}` };
@@ -35,7 +35,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
-const EMPTY_FORM: FormState = { codeProduit: "", designation: "", hauteurCm: "", longueurCm: "", largeurCm: "", stockDisponible: "0" };
+const EMPTY_FORM: FormState = { codeProduit: "", designation: "", hauteurCm: "", longueurCm: "", largeurCm: "", stockDisponible: "0", zone: "", allee: "", numeroEmplacement: "", niveau: "" };
 
 export default function ProduitsPage() {
   const [produits, setProduits] = useState<Produit[]>([]);
@@ -72,7 +72,7 @@ export default function ProduitsPage() {
     e.preventDefault();
     if (!editProduit) return;
     setSaving(true); setError("");
-    const res = await fetch(`/api/produits/${editProduit.codeProduit}`, { method: "PUT", headers: getHeaders(), body: JSON.stringify({ designation: form.designation, hauteurCm: form.hauteurCm, longueurCm: form.longueurCm, largeurCm: form.largeurCm, stockDisponible: Number.parseInt(form.stockDisponible, 10) }) });
+    const res = await fetch(`/api/produits/${editProduit.codeProduit}`, { method: "PUT", headers: getHeaders(), body: JSON.stringify({ designation: form.designation, hauteurCm: form.hauteurCm, longueurCm: form.longueurCm, largeurCm: form.largeurCm, stockDisponible: Number.parseInt(form.stockDisponible, 10), zone: form.zone || null, allee: form.allee ? Number(form.allee) : null, numeroEmplacement: form.numeroEmplacement ? Number(form.numeroEmplacement) : null, niveau: form.niveau || null }) });
     if (res.ok) { setEditProduit(null); fetchProduits(); } else { const d = await res.json(); setError(d.error ?? "Erreur"); }
     setSaving(false);
   };
@@ -137,7 +137,7 @@ export default function ProduitsPage() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-center gap-2">
-                      <button type="button" onClick={() => { setEditProduit(p); setForm({ codeProduit: p.codeProduit, designation: p.designation, hauteurCm: p.hauteurCm, longueurCm: p.longueurCm, largeurCm: p.largeurCm, stockDisponible: String(p.stockDisponible) }); setError(""); }}
+                      <button type="button" onClick={() => { setEditProduit(p); setForm({ codeProduit: p.codeProduit, designation: p.designation, hauteurCm: p.hauteurCm, longueurCm: p.longueurCm, largeurCm: p.largeurCm, stockDisponible: String(p.stockDisponible), zone: p.zone ?? "", allee: p.allee != null ? String(p.allee) : "", numeroEmplacement: p.numeroEmplacement != null ? String(p.numeroEmplacement) : "", niveau: p.niveau ?? "" }); setError(""); }}
                         className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg"><Pencil className="w-4 h-4" /></button>
                       <button type="button" onClick={() => setDeleteProduit(p)}
                         className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"><Trash2 className="w-4 h-4" /></button>
@@ -186,6 +186,57 @@ export default function ProduitsPage() {
             </div>
             <div><label className="block text-sm font-medium text-gray-700 mb-1">Stock</label>
               <input type="number" value={form.stockDisponible} onChange={f("stockDisponible")} className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+            {/* Adresse picking */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Adresse picking
+                <span className="ml-1 text-xs font-normal text-gray-400">(laisser vide pour effacer)</span>
+              </label>
+              <div className="grid grid-cols-4 gap-2">
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">Zone</label>
+                  <input
+                    value={form.zone}
+                    onChange={f("zone")}
+                    placeholder="H"
+                    maxLength={1}
+                    className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">Allée</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={form.allee}
+                    onChange={f("allee")}
+                    placeholder="2"
+                    className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">Emplacement</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={form.numeroEmplacement}
+                    onChange={f("numeroEmplacement")}
+                    placeholder="42"
+                    className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">Niveau</label>
+                  <input
+                    value={form.niveau}
+                    onChange={f("niveau")}
+                    placeholder="01"
+                    maxLength={2}
+                    className="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+            </div>
             <div className="flex gap-3 pt-2">
               <button type="button" onClick={() => setEditProduit(null)} className="flex-1 border border-gray-300 text-gray-700 py-2 rounded-xl hover:bg-gray-50">Annuler</button>
               <button type="submit" disabled={saving} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-xl disabled:opacity-50">{saving ? "…" : "Enregistrer"}</button>

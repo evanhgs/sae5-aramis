@@ -488,21 +488,21 @@ Un chariot double-fourche peut transporter :
 ## 11. TÂCHES FONCTIONNELLES — RÉCAPITULATIF DÉVELOPPEMENT
 
 ### Module Préparation
-- [ ] Affichage commande complète
-- [ ] Circuit de préparation guidé (sens de circulation)
-- [ ] Interactions vocales (TTS + STT)
-- [ ] Validation étape par étape
-- [ ] Rendu 3D du support (Three.js)
-- [ ] Récapitulatif + validation finale
-- [ ] Déclaration colis manquants
+- [x] Affichage commande complète
+- [x] Circuit de préparation guidé (sens de circulation)
+- [x] Interactions vocales (TTS + STT)
+- [x] Validation étape par étape
+- [x] Rendu 3D du support (Three.js)
+- [x] Récapitulatif + validation finale
+- [x] Déclaration colis manquants
 
 ### Module Supervision
-- [ ] Dashboard global (compteurs temps réel)
-- [ ] Gestion utilisateurs / supports / produits (CRUD)
-- [ ] Attribution des commandes aux préparateurs
-- [ ] Suivi des colis manquants
-- [ ] Import commandes (Excel)
-- [ ] Statistiques journalières par préparateur
+- [x] Dashboard global (compteurs temps réel)
+- [x] Gestion utilisateurs / supports / produits (CRUD)
+- [x] Attribution des commandes aux préparateurs
+- [x] Suivi des colis manquants
+- [x] Import commandes (CSV)
+- [x] Statistiques journalières par préparateur
 
 ---
 

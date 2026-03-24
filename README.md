@@ -215,7 +215,7 @@ EN_ATTENTE  →  EN_COURS  →  TERMINE  →  EXPEDIE
 ### 1. Cloner le dépôt
 
 ```bash
-git clone <url-du-repo>
+git clone https://gitlab.iut-valence.fr/huguesev/sae5_aramis
 cd sae5_aramis
 ```
 
